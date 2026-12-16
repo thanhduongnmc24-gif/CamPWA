@@ -1,4 +1,4 @@
-const CACHE_SHELL = 'drivecam-shell-v13';
+const CACHE_SHELL = 'drivecam-shell-v14';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -46,8 +46,12 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  const fetchOpts = (req.mode === 'navigate' || url.pathname.endsWith('.html') || url.pathname.endsWith('/'))
+    ? { cache: 'no-cache' }
+    : undefined;
+
   event.respondWith(
-    fetch(req)
+    fetch(req, fetchOpts)
       .then((res) => {
         if (res && res.status === 200 && url.origin === self.location.origin) {
           const copy = res.clone();

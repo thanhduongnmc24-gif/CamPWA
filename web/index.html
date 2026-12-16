@@ -3986,8 +3986,33 @@
             if (state.playback.isPlaying) fsVid.play().catch(() => {});
           };
           fsVid.load();
+        } else if (clip && clip.streamUrl) {
+          // Real Drive clip exists even if inline player was still buffering -> NEVER show simulation!
+          fsVid.classList.remove('hidden');
+          getPlayableClipBlobUrl(clip, false).then((blobUrl) => {
+            if (!state.fullscreen.open || state.fullscreen.type !== 'playback') return;
+            fsVid.src = blobUrl;
+            fsVid.muted = state.playback.isMuted;
+            fsVid.playbackRate = state.playback.playbackRate;
+            fsVid.onloadedmetadata = () => {
+              if (fsVid.videoWidth <= 1 && clip.id) {
+                fsVid.classList.add('hidden');
+                fsIframe.classList.remove('hidden');
+                fsIframe.src = 'https://drive.google.com/file/d/' + encodeURIComponent(clip.id) + '/preview';
+                return;
+              }
+              if (state.playback.isPlaying) fsVid.play().catch(() => {});
+            };
+            fsVid.load();
+          }).catch(() => {
+            if (clip.id && state.fullscreen.open) {
+              fsVid.classList.add('hidden');
+              fsIframe.classList.remove('hidden');
+              fsIframe.src = 'https://drive.google.com/file/d/' + encodeURIComponent(clip.id) + '/preview';
+            }
+          });
         } else {
-          // Simulation fallback only when no real video is loaded
+          // Simulation fallback only when no real Drive source is configured
           fsCvs.classList.remove('hidden');
         }
       }
@@ -4096,8 +4121,16 @@
       requestAnimationFrame(animationLoop);
     });
     if ('serviceWorker' in navigator) {
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swReloading) return;
+        swReloading = true;
+        window.location.reload();
+      });
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
+        navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+          .then((reg) => { try { reg.update(); } catch (e) {} })
+          .catch(() => {});
       });
     }
   </script>
