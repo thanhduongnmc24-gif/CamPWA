@@ -1,4 +1,4 @@
-const CACHE_SHELL = 'drivecam-shell-v8';
+const CACHE_SHELL = 'drivecam-shell-v10';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ self.addEventListener('activate', (event) => {
     caches.keys().then((keys) =>
       Promise.all(
         keys
-          .filter((k) => k !== CACHE_SHELL && k !== 'drivecam-clip-cache-v1')
+          .filter((k) => k !== CACHE_SHELL && k !== 'drivecam-clip-cache-v2')
           .map((k) => caches.delete(k))
       )
     ).then(() => self.clients.claim())

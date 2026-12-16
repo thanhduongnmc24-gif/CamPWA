@@ -296,8 +296,8 @@
           <!-- 16:9 Player Surface -->
           <div class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-slate-800/80 shadow-2xl">
             <canvas id="pbSimCanvas" class="w-full h-full block"></canvas>
-            <video id="pbRealVideoA" class="hidden w-full h-full object-contain bg-black" playsinline></video>
-            <video id="pbRealVideoB" class="hidden w-full h-full object-contain bg-black" playsinline></video>
+            <video id="pbRealVideoA" class="hidden w-full h-full object-contain bg-black" playsinline webkit-playsinline preload="auto"></video>
+            <video id="pbRealVideoB" class="hidden w-full h-full object-contain bg-black" playsinline webkit-playsinline preload="auto"></video>
 
             <!-- Top Overlay: Clean Clock Timestamp & Fullscreen Button -->
             <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
@@ -313,6 +313,16 @@
             <!-- Loading Spinner -->
             <div id="pbSpinner" class="hidden absolute inset-0 flex items-center justify-center bg-black/45">
               <div class="w-9 h-9 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin"></div>
+            </div>
+
+            <!-- Video Error / Status Overlay -->
+            <div id="pbVideoErrorOverlay" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-black/80 p-4 text-center gap-2 z-10">
+              <i data-lucide="alert-triangle" class="w-7 h-7 text-amber-400"></i>
+              <div id="pbVideoErrorText" class="text-xs text-slate-200 max-w-xs leading-relaxed">Không thể phát video này.</div>
+              <div class="flex items-center gap-2">
+                <button type="button" id="btnPbRetryVideo" class="px-3 py-1.5 rounded-lg bg-cyan-400 text-slate-950 text-xs font-bold">Thử lại</button>
+                <a id="lnkPbOpenDrive" href="#" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-slate-200 text-xs font-semibold">Mở trên Drive</a>
+              </div>
             </div>
           </div>
 
@@ -1244,6 +1254,18 @@
           (active ? 'text-cyan-400 font-bold' : 'text-slate-400 font-semibold hover:text-slate-200');
       });
 
+      if (tabName !== 'live') {
+        // Suspend live camera iframes when leaving Live tab so Playback gets 100% bandwidth & GPU decoder (matching LiveView.swift onDisappear!)
+        const fEl = document.getElementById('liveFeaturedContainer');
+        const gEl = document.getElementById('liveGridContainer');
+        if (fEl) fEl.innerHTML = '';
+        if (gEl) gEl.innerHTML = '';
+        liveCanvases.clear();
+      }
+      if (tabName !== 'playback') {
+        pauseAllPlaybackVideos();
+      }
+
       if (tabName === 'live') renderLiveView();
       if (tabName === 'playback') {
         const hasRealSource = Boolean(
@@ -1347,6 +1369,7 @@
         const iframe = document.createElement('iframe');
         iframe.src = buildLiveExternalUrl(slot);
         iframe.title = slot.name;
+        if (!isFeatured) iframe.loading = 'lazy';
         iframe.className = 'w-full h-full border-0 bg-black ' + (state.swapMode ? 'pointer-events-none' : '');
         iframe.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
         wrap.appendChild(iframe);
@@ -1760,12 +1783,189 @@
       return bUrl;
     }
 
+    const mediaBlobCache = new Map();
+    const activeClipDownloads = new Map();
+    const driveFolderCache = { camFolders: null, camFetchedAt: 0, dayFoldersByCam: new Map() };
+    let activeVideoSlot = 'A';
+    let playbackGen = 0;
+
+    function getActivePlaybackVideo() {
+      return document.getElementById(activeVideoSlot === 'A' ? 'pbRealVideoA' : 'pbRealVideoB');
+    }
+
+    function getStandbyPlaybackVideo() {
+      return document.getElementById(activeVideoSlot === 'A' ? 'pbRealVideoB' : 'pbRealVideoA');
+    }
+
+    function pauseAllPlaybackVideos() {
+      ['pbRealVideoA', 'pbRealVideoB'].forEach(id => {
+        const v = document.getElementById(id);
+        if (v) { try { v.pause(); } catch (e) {} }
+      });
+    }
+
+    function patchHev1ToHvc1(buffer) {
+      const bytes = new Uint8Array(buffer);
+      let patched = 0;
+      const scanRange = (start, end) => {
+        const s = Math.max(0, start);
+        const e = Math.min(bytes.length - 4, end);
+        for (let i = s; i < e; i++) {
+          // ASCII 'hev1' (0x68 0x65 0x76 0x31) -> 'hvc1' (0x68 0x76 0x63 0x31)
+          if (bytes[i] === 0x68 && bytes[i + 1] === 0x65 && bytes[i + 2] === 0x76 && bytes[i + 3] === 0x31) {
+            bytes[i + 1] = 0x76;
+            bytes[i + 2] = 0x63;
+            patched++;
+          }
+        }
+      };
+      // Fast head (128KB) + tail (512KB) scan like DrivePlaybackEngine.swift (covers moov at start or end in <2ms!)
+      scanRange(0, 131072);
+      if (bytes.length > 131072) {
+        scanRange(bytes.length - 524288, bytes.length);
+      }
+      return { bytes, patched };
+    }
+
+    async function getPlayableClipBlobUrl(clip) {
+      if (!clip || !clip.streamUrl) return '';
+      const cacheKey = clip.id + '|' + clip.streamUrl;
+      if (mediaBlobCache.has(cacheKey)) return mediaBlobCache.get(cacheKey);
+      if (activeClipDownloads.has(cacheKey)) return activeClipDownloads.get(cacheKey);
+
+      const job = (async () => {
+        const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
+        let fetchUrl = '';
+        let fetchHeaders = undefined;
+        if (clip.streamUrl.startsWith('oauth-drive://')) {
+          const auth = getActiveDriveAuth();
+          if (!auth || auth.mode !== 'bearer') throw new Error('Token OAuth hết hạn');
+          const fid = clip.streamUrl.slice('oauth-drive://'.length);
+          fetchUrl = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fid) + '?alt=media&supportsAllDrives=true';
+          fetchHeaders = { 'Authorization': 'Bearer ' + auth.value };
+        } else {
+          fetchUrl = clip.streamUrl.startsWith('http') ? clip.streamUrl : (gw + clip.streamUrl);
+        }
+
+        const storageKey = 'https://drivecam-local-cache/' + encodeURIComponent(clip.id) + '.mp4';
+        let blob = null;
+
+        // 1. Check persistent Cache API first (0ms offline-ready, like DriveClipCache.swift!)
+        try {
+          if ('caches' in window) {
+            const cache = await caches.open('drivecam-clip-cache-v2');
+            const cachedResp = await cache.match(storageKey);
+            if (cachedResp) {
+              const b = await cachedResp.blob();
+              if (b && b.size > 4096) blob = b;
+            }
+          }
+        } catch (e) {}
+
+        // 2. Download via fetch() (avoids Google Drive 302 redirect failures in <video>) & patch hev1 -> hvc1
+        if (!blob) {
+          const resp = await fetch(fetchUrl, fetchHeaders ? { headers: fetchHeaders } : undefined);
+          if (!resp.ok) throw new Error('Drive Media HTTP ' + resp.status);
+          const buf = await resp.arrayBuffer();
+          if (!buf || buf.byteLength < 1024) throw new Error('File video rỗng hoặc lỗi tải');
+          const { bytes } = patchHev1ToHvc1(buf);
+          blob = new Blob([bytes], { type: 'video/mp4' });
+          try {
+            if ('caches' in window) {
+              const cache = await caches.open('drivecam-clip-cache-v2');
+              await cache.put(storageKey, new Response(blob, { headers: { 'Content-Type': 'video/mp4' } }));
+            }
+          } catch (e) {}
+        }
+
+        const bUrl = URL.createObjectURL(blob);
+        if (mediaBlobCache.size > 14) {
+          const oldest = mediaBlobCache.keys().next().value;
+          try { URL.revokeObjectURL(mediaBlobCache.get(oldest)); } catch (e) {}
+          mediaBlobCache.delete(oldest);
+        }
+        mediaBlobCache.set(cacheKey, bUrl);
+        return bUrl;
+      })();
+
+      activeClipDownloads.set(cacheKey, job);
+      try {
+        return await job;
+      } finally {
+        activeClipDownloads.delete(cacheKey);
+      }
+    }
+
+    function preloadUpcomingClips(curIndex, gen) {
+      const next1 = state.playback.clips[curIndex + 1];
+      const next2 = state.playback.clips[curIndex + 2];
+      if (next1 && next1.streamUrl) {
+        getPlayableClipBlobUrl(next1).then((blobUrl) => {
+          if (!blobUrl || gen !== playbackGen) return;
+          const standby = getStandbyPlaybackVideo();
+          if (standby && standby.getAttribute('data-clip-id') !== next1.id) {
+            standby.setAttribute('data-clip-id', next1.id);
+            standby.setAttribute('data-loaded-url', next1.streamUrl);
+            standby.src = blobUrl;
+            standby.muted = state.playback.isMuted;
+            standby.playbackRate = state.playback.playbackRate;
+            try { standby.load(); } catch (e) {}
+          }
+        }).catch(() => {});
+      }
+      if (next2 && next2.streamUrl) {
+        setTimeout(() => {
+          if (gen !== playbackGen) return;
+          getPlayableClipBlobUrl(next2).catch(() => {});
+        }, 1200);
+      }
+    }
+
+    function showPlaybackVideoError(msg, fileId) {
+      const box = document.getElementById('pbVideoErrorOverlay');
+      const txt = document.getElementById('pbVideoErrorText');
+      const lnk = document.getElementById('lnkPbOpenDrive');
+      if (txt) txt.textContent = msg;
+      if (lnk) {
+        if (fileId) {
+          lnk.href = 'https://drive.google.com/file/d/' + encodeURIComponent(fileId) + '/view';
+          lnk.classList.remove('hidden');
+        } else {
+          lnk.classList.add('hidden');
+        }
+      }
+      if (box) box.classList.remove('hidden');
+    }
+
+    function hidePlaybackVideoError() {
+      const box = document.getElementById('pbVideoErrorOverlay');
+      if (box) box.classList.add('hidden');
+    }
+
+    function filterVideoDriveItems(items) {
+      return (items || []).filter(item => {
+        const mt = String(item.mimeType || '').toLowerCase();
+        const nm = String(item.name || '').toLowerCase();
+        return mt.startsWith('video/') || /\.(mp4|m4v|mov|mkv|webm|ts)$/.test(nm);
+      });
+    }
+
     function parseHourClipsFromDriveItems(items, camId, dayStr, hour) {
-      const entries = items.map(item => {
+      const videoItems = filterVideoDriveItems(items);
+      const entries = videoItems.map(item => {
         const base = item.name.replace(/\.[^.]+$/, '').trim();
-        const m = base.match(/(\d{1,2})\s*[-–_]\s*(\d{1,2})/);
-        const min = m ? Math.min(59, Math.max(0, parseInt(m[1], 10))) : 0;
-        const sec = m ? Math.min(59, Math.max(0, parseInt(m[2], 10))) : 0;
+        let min = 0, sec = 0;
+        const m3 = base.match(/(\d{1,2})\s*[-–_:]\s*(\d{1,2})\s*[-–_:]\s*(\d{1,2})(?!.*\d)/);
+        if (m3) {
+          min = Math.min(59, Math.max(0, parseInt(m3[2], 10)));
+          sec = Math.min(59, Math.max(0, parseInt(m3[3], 10)));
+        } else {
+          const m2 = base.match(/(\d{1,2})\s*[-–_:]\s*(\d{1,2})(?!.*\d)/);
+          if (m2) {
+            min = Math.min(59, Math.max(0, parseInt(m2[1], 10)));
+            sec = Math.min(59, Math.max(0, parseInt(m2[2], 10)));
+          }
+        }
         return { item, min, sec };
       }).sort((a, b) => (a.min - b.min) || (a.sec - b.sec));
 
@@ -1796,6 +1996,8 @@
       });
     }
 
+    let pbLoadSeq = 0;
+
     async function ensureHourLoaded(hour) {
       const h = Number(hour);
       if (isNaN(h)) return;
@@ -1805,7 +2007,7 @@
       const dayName = state.playback.selectedDayName;
       try {
         document.getElementById('pbSpinner').classList.remove('hidden');
-        const vf = await queryGoogleDriveFiles("'" + folderId + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
+        const vf = await queryGoogleDriveFiles("'" + folderId + "' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'");
         if (state.playback.selectedCamId !== camId || state.playback.selectedDayName !== dayName) return;
         const newClips = parseHourClipsFromDriveItems(vf, camId, dayName, h);
         state.playback.loadedHours.add(h);
@@ -1826,11 +2028,13 @@
     }
 
     async function loadClipsForCurrentSelection() {
+      const mySeq = ++pbLoadSeq;
       const camId = state.playback.selectedCamId;
       const dayStr = state.playback.selectedDayName;
       if (!camId || !dayStr) return;
       state.playback.hourFolderMap = {};
       state.playback.loadedHours = new Set();
+      hidePlaybackVideoError();
 
       // 1. Secure Server Gateway Mode (Cloudflare Worker / Docker HA Backend)
       const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
@@ -1867,24 +2071,32 @@
         const normKey = (s) => String(s || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
         try {
           document.getElementById('pbSpinner').classList.remove('hidden');
-          let camFolders = await queryGoogleDriveFiles("'" + rootFolderId + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
-          let matchedCam = camFolders.find(f => normKey(f.name) === normKey(camId));
-
-          // If user pasted a parent folder containing "Camera-NEC", step into it automatically
-          if (!matchedCam) {
+          const nowTs = Date.now();
+          let camFolders = (driveFolderCache.camFolders && (nowTs - driveFolderCache.camFetchedAt) < 120000)
+            ? driveFolderCache.camFolders
+            : null;
+          if (!camFolders) {
+            camFolders = await queryGoogleDriveFiles("'" + rootFolderId + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
             const nestedRoot = camFolders.find(f => normKey(f.name) === 'camera_nec' || normKey(f.name) === 'cameranecc' || normKey(f.name) === 'cameras');
-            if (nestedRoot) {
+            if (nestedRoot && !camFolders.some(f => normKey(f.name) === normKey(camId))) {
               camFolders = await queryGoogleDriveFiles("'" + nestedRoot.id + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
-              matchedCam = camFolders.find(f => normKey(f.name) === normKey(camId));
             }
+            driveFolderCache.camFolders = camFolders;
+            driveFolderCache.camFetchedAt = nowTs;
           }
+          let matchedCam = camFolders.find(f => normKey(f.name) === normKey(camId));
 
           if (!matchedCam) {
             document.getElementById('pbSpinner').classList.add('hidden');
             const avail = camFolders.map(f => f.name).slice(0, 6).join(', ');
             showToast(avail ? ('Không thấy thư mục "' + camId + '" trên Drive (hiện có: ' + avail + ')') : ('Thư mục Drive không có thư mục con "' + camId + '"'), 'warn');
           } else {
-            const dayFolders = await queryGoogleDriveFiles("'" + matchedCam.id + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
+            const cachedDaysEntry = driveFolderCache.dayFoldersByCam.get(matchedCam.id);
+            let dayFolders = (cachedDaysEntry && (nowTs - cachedDaysEntry.ts) < 120000) ? cachedDaysEntry.items : null;
+            if (!dayFolders) {
+              dayFolders = await queryGoogleDriveFiles("'" + matchedCam.id + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
+              driveFolderCache.dayFoldersByCam.set(matchedCam.id, { items: dayFolders, ts: nowTs });
+            }
             if (dayFolders.length > 0) {
               dayFolders.sort((a, b) => b.name.localeCompare(a.name));
               state.playback.days = dayFolders.map(df => {
@@ -1902,11 +2114,24 @@
                 .filter(x => !isNaN(x.h) && x.h >= 0 && x.h <= 23)
                 .sort((a, b) => a.h - b.h);
               if (parsedHours.length > 0) {
+                if (mySeq !== pbLoadSeq) return;
                 parsedHours.forEach(ph => { state.playback.hourFolderMap[ph.h] = ph.folder.id; });
-                const latestPh = parsedHours[parsedHours.length - 1];
-                const latestFiles = await queryGoogleDriveFiles("'" + latestPh.folder.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
-                const latestClips = parseHourClipsFromDriveItems(latestFiles, camId, targetDay.name, latestPh.h);
-                state.playback.loadedHours.add(latestPh.h);
+                // Pick the newest hour that actually has video files (fallback backward if newest hour folder is still empty)
+                let latestPh = parsedHours[parsedHours.length - 1];
+                let latestClips = [];
+                for (let idx = parsedHours.length - 1; idx >= 0; idx--) {
+                  if (mySeq !== pbLoadSeq) return;
+                  const ph = parsedHours[idx];
+                  const filesInH = await queryGoogleDriveFiles("'" + ph.folder.id + "' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'");
+                  const clipsInH = parseHourClipsFromDriveItems(filesInH, camId, targetDay.name, ph.h);
+                  state.playback.loadedHours.add(ph.h);
+                  if (clipsInH.length > 0) {
+                    latestPh = ph;
+                    latestClips = clipsInH;
+                    break;
+                  }
+                }
+                if (mySeq !== pbLoadSeq) return;
                 document.getElementById('pbSpinner').classList.add('hidden');
                 state.playback.clips = latestClips;
                 if (latestClips.length > 0) {
@@ -1915,24 +2140,24 @@
                   state.playback.selectedHour = latestPh.h;
                 }
                 document.getElementById('pbSourceBadge').textContent = 'Google Drive';
-                // Background index older hours in parallel batches of 4 so 24h timeline fills in ~1-2s!
-                const olderHours = parsedHours.slice(0, -1).reverse();
+                // Background index remaining hours in parallel batches of 4 so 24h timeline fills in ~1-2s!
+                const olderHours = parsedHours.filter(ph => !state.playback.loadedHours.has(ph.h)).reverse();
                 if (olderHours.length > 0) {
                   (async () => {
                     const batchSize = 4;
                     for (let i = 0; i < olderHours.length; i += batchSize) {
-                      if (state.playback.selectedCamId !== camId || state.playback.selectedDayName !== targetDay.name) return;
+                      if (mySeq !== pbLoadSeq || state.playback.selectedCamId !== camId || state.playback.selectedDayName !== targetDay.name) return;
                       const batch = olderHours.slice(i, i + batchSize).filter(ph => !state.playback.loadedHours.has(ph.h));
                       if (!batch.length) continue;
                       const results = await Promise.all(batch.map(async (ph) => {
                         try {
-                          const vf = await queryGoogleDriveFiles("'" + ph.folder.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
+                          const vf = await queryGoogleDriveFiles("'" + ph.folder.id + "' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'");
                           return { h: ph.h, clips: parseHourClipsFromDriveItems(vf, camId, targetDay.name, ph.h) };
                         } catch (err) {
                           return { h: ph.h, clips: [] };
                         }
                       }));
-                      if (state.playback.selectedCamId !== camId || state.playback.selectedDayName !== targetDay.name) return;
+                      if (mySeq !== pbLoadSeq || state.playback.selectedCamId !== camId || state.playback.selectedDayName !== targetDay.name) return;
                       const existingIds = new Set(state.playback.clips.map(c => c.id));
                       let addedAny = false;
                       results.forEach(r => {
@@ -1961,9 +2186,9 @@
                 return;
               } else {
                 // Fallback: videos stored directly inside day folder without hour subfolders
-                const directFiles = await queryGoogleDriveFiles("'" + targetDay.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
-                if (directFiles.length > 0) {
-                  const directClips = parseHourClipsFromDriveItems(directFiles, camId, targetDay.name, 0);
+                const directFiles = await queryGoogleDriveFiles("'" + targetDay.id + "' in parents and trashed = false and mimeType != 'application/vnd.google-apps.folder'");
+                const directClips = parseHourClipsFromDriveItems(directFiles, camId, targetDay.name, 0);
+                if (directClips.length > 0) {
                   document.getElementById('pbSpinner').classList.add('hidden');
                   state.playback.clips = directClips;
                   state.playback.currentClipIndex = directClips.length - 1;
@@ -2128,69 +2353,107 @@
     }
 
     async function syncRealVideoIfConfigured(clip) {
-      const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
-      const vidA = document.getElementById('pbRealVideoA');
       const simCvs = document.getElementById('pbSimCanvas');
-      if (clip && clip.streamUrl) {
-        simCvs.classList.add('hidden');
-        vidA.classList.remove('hidden');
-        if (clip.streamUrl.startsWith('oauth-drive://')) {
-          const fid = clip.streamUrl.slice('oauth-drive://'.length);
-          if (vidA.getAttribute('data-loaded-url') === clip.streamUrl) return;
-          vidA.setAttribute('data-loaded-url', clip.streamUrl);
-          try {
-            document.getElementById('pbSpinner').classList.remove('hidden');
-            const blobUrl = await fetchOAuthClipBlobUrl(fid);
-            document.getElementById('pbSpinner').classList.add('hidden');
-            if (blobUrl && vidA.getAttribute('data-loaded-url') === clip.streamUrl) {
-              vidA.src = blobUrl;
-              vidA.playbackRate = state.playback.playbackRate;
-              vidA.muted = state.playback.isMuted;
-              if (state.playback.isPlaying) vidA.play().catch(() => {});
-              // Preload next clip silently (0ms gapless like DriveClipCache.swift!)
-              const nextClip = state.playback.clips[state.playback.currentClipIndex + 1];
-              if (nextClip && nextClip.streamUrl && nextClip.streamUrl.startsWith('oauth-drive://')) {
-                fetchOAuthClipBlobUrl(nextClip.streamUrl.slice('oauth-drive://'.length)).catch(() => {});
-              }
-            }
-          } catch (err) {
-            document.getElementById('pbSpinner').classList.add('hidden');
-            showToast('Token Google OAuth hết hạn — hãy đăng nhập lại Google Drive', 'warn');
-          }
-          return;
-        }
-        const fullUrl = clip.streamUrl.startsWith('http') ? clip.streamUrl : (gw + clip.streamUrl);
-        if (vidA.getAttribute('data-loaded-url') !== fullUrl) {
-          vidA.setAttribute('data-loaded-url', fullUrl);
-          vidA.src = fullUrl;
-          vidA.onloadedmetadata = () => {
-            if (isFinite(vidA.duration) && vidA.duration > 1) {
-              clip.durationSeconds = Math.round(vidA.duration);
-              document.getElementById('pbClipSlider').max = String(clip.durationSeconds);
-              document.getElementById('pbDurationSecLabel').textContent = formatClockMMSS(clip.durationSeconds);
-            }
-            if (state.playback.currentOffsetSec > 0.5 && state.playback.currentOffsetSec < (vidA.duration || 9999)) {
-              try { vidA.currentTime = state.playback.currentOffsetSec; } catch (e) {}
-            }
-            vidA.playbackRate = state.playback.playbackRate;
-            vidA.muted = state.playback.isMuted;
-            if (state.playback.isPlaying) vidA.play().catch(() => {});
-          };
-          vidA.playbackRate = state.playback.playbackRate;
-          vidA.muted = state.playback.isMuted;
-          if (state.playback.isPlaying) vidA.play().catch(() => {});
-        } else {
-          if (Math.abs((vidA.currentTime || 0) - state.playback.currentOffsetSec) > 1.2) {
-            try { vidA.currentTime = state.playback.currentOffsetSec; } catch (e) {}
-          }
-          vidA.playbackRate = state.playback.playbackRate;
-          vidA.muted = state.playback.isMuted;
-          if (state.playback.isPlaying && vidA.paused) vidA.play().catch(() => {});
-        }
-      } else {
-        vidA.pause();
-        vidA.classList.add('hidden');
+      const activeVid = getActivePlaybackVideo();
+      const standbyVid = getStandbyPlaybackVideo();
+
+      if (!clip || !clip.streamUrl) {
+        pauseAllPlaybackVideos();
+        if (activeVid) activeVid.classList.add('hidden');
+        if (standbyVid) standbyVid.classList.add('hidden');
         simCvs.classList.remove('hidden');
+        hidePlaybackVideoError();
+        return;
+      }
+
+      simCvs.classList.add('hidden');
+      hidePlaybackVideoError();
+
+      // Case 1: Active video already has this exact clip loaded -> just seek/play/sync rate!
+      if (activeVid.getAttribute('data-clip-id') === clip.id && activeVid.src) {
+        activeVid.classList.remove('hidden');
+        standbyVid.classList.add('hidden');
+        if (Math.abs((activeVid.currentTime || 0) - state.playback.currentOffsetSec) > 1.2) {
+          try { activeVid.currentTime = state.playback.currentOffsetSec; } catch (e) {}
+        }
+        activeVid.playbackRate = state.playback.playbackRate;
+        activeVid.muted = state.playback.isMuted;
+        if (state.playback.isPlaying && activeVid.paused) activeVid.play().catch(() => {});
+        return;
+      }
+
+      const myGen = ++playbackGen;
+
+      // Case 2: 0ms GAPLESS SWAP! Standby video already pre-buffered this exact clip (like AVQueuePlayer!)
+      if (standbyVid.getAttribute('data-clip-id') === clip.id && standbyVid.src) {
+        try { activeVid.pause(); } catch (e) {}
+        activeVid.classList.add('hidden');
+        activeVideoSlot = activeVideoSlot === 'A' ? 'B' : 'A';
+        const nowActive = getActivePlaybackVideo();
+        nowActive.classList.remove('hidden');
+        document.getElementById('pbSpinner').classList.add('hidden');
+        if (state.playback.currentOffsetSec > 0.5) {
+          try { nowActive.currentTime = state.playback.currentOffsetSec; } catch (e) {}
+        } else {
+          try { nowActive.currentTime = 0; } catch (e) {}
+        }
+        nowActive.playbackRate = state.playback.playbackRate;
+        nowActive.muted = state.playback.isMuted;
+        if (state.playback.isPlaying) nowActive.play().catch(() => {});
+        preloadUpcomingClips(state.playback.currentClipIndex, myGen);
+        return;
+      }
+
+      // Case 3: Fetch clip via DriveClipCache (Cache API + hev1->hvc1 patch) & play!
+      activeVid.classList.remove('hidden');
+      standbyVid.classList.add('hidden');
+      document.getElementById('pbSpinner').classList.remove('hidden');
+      try {
+        const blobUrl = await getPlayableClipBlobUrl(clip);
+        if (myGen !== playbackGen) return;
+        const vid = getActivePlaybackVideo();
+        vid.setAttribute('data-clip-id', clip.id);
+        vid.setAttribute('data-loaded-url', clip.streamUrl);
+        vid.onloadedmetadata = () => {
+          if (myGen !== playbackGen) return;
+          document.getElementById('pbSpinner').classList.add('hidden');
+          hidePlaybackVideoError();
+          if (isFinite(vid.duration) && vid.duration > 1) {
+            clip.durationSeconds = Math.round(vid.duration);
+            document.getElementById('pbClipSlider').max = String(clip.durationSeconds);
+            document.getElementById('pbDurationSecLabel').textContent = formatClockMMSS(clip.durationSeconds);
+          }
+          if (state.playback.currentOffsetSec > 0.5 && state.playback.currentOffsetSec < (vid.duration || 9999)) {
+            try { vid.currentTime = state.playback.currentOffsetSec; } catch (e) {}
+          }
+          vid.playbackRate = state.playback.playbackRate;
+          vid.muted = state.playback.isMuted;
+          if (state.playback.isPlaying) vid.play().catch(() => {});
+          preloadUpcomingClips(state.playback.currentClipIndex, myGen);
+        };
+        vid.oncanplay = () => {
+          if (myGen === playbackGen) document.getElementById('pbSpinner').classList.add('hidden');
+        };
+        vid.onerror = () => {
+          if (myGen !== playbackGen) return;
+          document.getElementById('pbSpinner').classList.add('hidden');
+          const errCode = vid.error ? vid.error.code : 0;
+          showPlaybackVideoError(
+            'Trình duyệt không giải mã được codec video này (mã lỗi ' + errCode + '). Bạn có thể bấm Mở trên Drive hoặc dùng Safari/Chrome mới nhất.',
+            clip.id
+          );
+        };
+        vid.src = blobUrl;
+        vid.muted = state.playback.isMuted;
+        vid.playbackRate = state.playback.playbackRate;
+        vid.load();
+      } catch (err) {
+        if (myGen !== playbackGen) return;
+        document.getElementById('pbSpinner').classList.add('hidden');
+        showPlaybackVideoError(
+          'Không tải được file video (' + (err && err.message ? err.message : 'lỗi mạng/quyền Drive') + '). Kiểm tra lại API Key & quyền chia sẻ công khai của thư mục Drive.',
+          clip.id
+        );
       }
     }
 
@@ -3117,24 +3380,29 @@
 
       document.getElementById('pbClipSlider').addEventListener('input', (e) => {
         state.playback.currentOffsetSec = Number(e.target.value);
-        const vidA = document.getElementById('pbRealVideoA');
-        if (!vidA.classList.contains('hidden')) vidA.currentTime = state.playback.currentOffsetSec;
+        const vid = getActivePlaybackVideo();
+        if (vid && !vid.classList.contains('hidden')) {
+          try { vid.currentTime = state.playback.currentOffsetSec; } catch (err) {}
+        }
         drawTimeline24h(false);
       });
 
       document.getElementById('btnPbPlayPause').addEventListener('click', () => {
         state.playback.isPlaying = !state.playback.isPlaying;
-        const vidA = document.getElementById('pbRealVideoA');
-        if (!vidA.classList.contains('hidden')) {
-          if (state.playback.isPlaying) vidA.play().catch(() => {});
-          else vidA.pause();
+        const vid = getActivePlaybackVideo();
+        if (vid && !vid.classList.contains('hidden')) {
+          if (state.playback.isPlaying) vid.play().catch(() => {});
+          else vid.pause();
         }
         renderSinglePlaybackControls();
       });
 
       document.getElementById('btnPbMute').addEventListener('click', () => {
         state.playback.isMuted = !state.playback.isMuted;
-        document.getElementById('pbRealVideoA').muted = state.playback.isMuted;
+        ['pbRealVideoA', 'pbRealVideoB'].forEach(id => {
+          const v = document.getElementById(id);
+          if (v) v.muted = state.playback.isMuted;
+        });
         renderSinglePlaybackControls();
       });
 
@@ -3168,7 +3436,20 @@
 
       document.getElementById('pbSpeedSelect').addEventListener('change', (e) => {
         state.playback.playbackRate = Number(e.target.value);
-        document.getElementById('pbRealVideoA').playbackRate = state.playback.playbackRate;
+        ['pbRealVideoA', 'pbRealVideoB'].forEach(id => {
+          const v = document.getElementById(id);
+          if (v) v.playbackRate = state.playback.playbackRate;
+        });
+      });
+
+      document.getElementById('btnPbRetryVideo').addEventListener('click', () => {
+        const vid = getActivePlaybackVideo();
+        if (vid) {
+          vid.removeAttribute('data-clip-id');
+          vid.removeAttribute('data-loaded-url');
+        }
+        hidePlaybackVideoError();
+        syncRealVideoIfConfigured(getCurrentPlaybackClip());
       });
 
       document.getElementById('btnPbDownload').addEventListener('click', () => {
@@ -3451,8 +3732,14 @@
 
       document.getElementById('btnClearClipCache').addEventListener('click', async () => {
         try {
+          mediaBlobCache.forEach(u => { try { URL.revokeObjectURL(u); } catch (e) {} });
+          mediaBlobCache.clear();
+          driveFolderCache.camFolders = null;
+          driveFolderCache.camFetchedAt = 0;
+          driveFolderCache.dayFoldersByCam.clear();
           if ('caches' in window) {
             await caches.delete('drivecam-clip-cache-v1');
+            await caches.delete('drivecam-clip-cache-v2');
           }
         } catch (e) {}
         showToast('Đã xóa toàn bộ bộ đệm video trên thiết bị');
@@ -3516,30 +3803,38 @@
       if (window.navigator && window.navigator.standalone === true) {
         document.documentElement.classList.add('ios-standalone');
       }
-      const vidA = document.getElementById('pbRealVideoA');
-      vidA.addEventListener('timeupdate', () => {
-        if (!vidA.classList.contains('hidden') && !isNaN(vidA.currentTime)) {
-          state.playback.currentOffsetSec = vidA.currentTime;
-          if (!isNaN(vidA.duration) && vidA.duration > 1) {
-            const clip = getCurrentPlaybackClip();
-            if (clip) clip.durationSeconds = vidA.duration;
+      ['pbRealVideoA', 'pbRealVideoB'].forEach(vidId => {
+        const v = document.getElementById(vidId);
+        if (!v) return;
+        v.addEventListener('timeupdate', () => {
+          if (v !== getActivePlaybackVideo()) return;
+          if (!v.classList.contains('hidden') && !isNaN(v.currentTime)) {
+            state.playback.currentOffsetSec = v.currentTime;
+            if (!isNaN(v.duration) && v.duration > 1) {
+              const clip = getCurrentPlaybackClip();
+              if (clip) clip.durationSeconds = v.duration;
+            }
+            const clk = formatDayMinuteHHMMSS(getCurrentDayMinute());
+            document.getElementById('pbClockOverlay').textContent = clk;
+            document.getElementById('tlDayClockText').textContent = clk;
+            document.getElementById('pbCurrentSecLabel').textContent = formatClockMMSS(v.currentTime);
+            document.getElementById('pbClipSlider').value = String(v.currentTime);
+            drawTimeline24h(false);
           }
-          const clk = formatDayMinuteHHMMSS(getCurrentDayMinute());
-          document.getElementById('pbClockOverlay').textContent = clk;
-          document.getElementById('tlDayClockText').textContent = clk;
-          document.getElementById('pbCurrentSecLabel').textContent = formatClockMMSS(vidA.currentTime);
-          document.getElementById('pbClipSlider').value = String(vidA.currentTime);
-          drawTimeline24h(false);
-        }
-      });
-      vidA.addEventListener('ended', () => {
-        if (state.playback.currentClipIndex + 1 < state.playback.clips.length) {
-          state.playback.currentClipIndex += 1;
-          state.playback.currentOffsetSec = 0;
-          state.playback.selectedHour = getCurrentPlaybackClip().hour;
-          renderSinglePlaybackControls();
-          drawTimeline24h(true);
-        }
+        });
+        v.addEventListener('ended', () => {
+          if (v !== getActivePlaybackVideo()) return;
+          if (state.playback.currentClipIndex + 1 < state.playback.clips.length) {
+            state.playback.currentClipIndex += 1;
+            state.playback.currentOffsetSec = 0;
+            state.playback.selectedHour = getCurrentPlaybackClip().hour;
+            renderSinglePlaybackControls();
+            drawTimeline24h(true);
+          } else {
+            state.playback.isPlaying = false;
+            renderSinglePlaybackControls();
+          }
+        });
       });
       loadPersistedState();
       if (state.config.topOffsetPx) {
