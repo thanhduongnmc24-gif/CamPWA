@@ -411,181 +411,197 @@
       </section>
 
       <!-- ====== TAB 3: ACCOUNT, RBAC PERMISSIONS & SYSTEM SETTINGS ====== -->
-      <section id="tabAdmin" class="hidden p-3 sm:p-4 space-y-4">
-        <!-- Current Logged-in Profile Card -->
-        <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div class="space-y-1">
-            <div class="flex items-center gap-2">
-              <span class="text-base font-extrabold text-white" id="profileDisplayName">Quản trị viên</span>
-              <span id="profileRoleTag" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">admin</span>
-            </div>
-            <div id="profilePermSummary" class="text-xs text-slate-300">Quyền: Xem trực tiếp • Xem lại • Đa cam • Tải MP4</div>
-            <div id="profileAllowedCamBadges" class="flex flex-wrap gap-1 pt-1"></div>
-          </div>
-          <div class="flex flex-col sm:items-end gap-2 shrink-0">
-            <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-xl">
-              <span class="text-[11px] font-semibold text-slate-300">Né tai thỏ:</span>
-              <input id="notchOffsetSlider" type="range" min="16" max="96" step="2" value="68" class="w-24 h-1.5" />
-              <span id="notchOffsetLabel" class="text-[11px] font-mono-num font-bold text-cyan-300 w-9 text-right">68px</span>
-            </div>
+      <section id="tabAdmin" class="hidden p-3 sm:p-4 space-y-3.5 max-w-4xl mx-auto">
+        <!-- 1. Compact Profile Card -->
+        <div class="glass-card rounded-2xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btnOpenInstallGuideAdmin" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold flex items-center gap-1.5">
-              <i data-lucide="smartphone" class="w-4 h-4"></i>
-              <span>Cài PWA ra màn hình</span>
-            </button>
-            <button type="button" id="btnOpenChangeOwnPw" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
-              <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
-              <span>Đổi mật khẩu</span>
-            </button>
+              <span class="text-sm sm:text-base font-extrabold text-white" id="profileDisplayName">Quản trị viên</span>
+              <span id="profileRoleTag" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">admin</span>
             </div>
+            <div id="profilePermSummary" class="text-[11px] text-slate-300">Quyền: Xem trực tiếp • Xem lại • Đa cam • Tải MP4</div>
+            <div id="profileAllowedCamBadges" class="flex flex-wrap gap-1 pt-0.5"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 shrink-0">
+            <div class="flex items-center gap-1.5 bg-slate-900/80 border border-slate-700/80 px-2.5 py-1.5 rounded-xl">
+              <span class="text-[11px] text-slate-400">Tai thỏ</span>
+              <input id="notchOffsetSlider" type="range" min="16" max="96" step="2" value="68" class="w-16 h-1.5" />
+              <span id="notchOffsetLabel" class="text-[11px] font-mono-num font-bold text-cyan-300 w-8 text-right">68px</span>
+            </div>
+            <button type="button" id="btnOpenInstallGuideAdmin" class="px-2.5 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+              <span>Cài PWA</span>
+            </button>
+            <button type="button" id="btnOpenChangeOwnPw" class="px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold flex items-center gap-1">
+              <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+              <span>Đổi MK</span>
+            </button>
           </div>
         </div>
 
-        <!-- ADMIN ONLY: RBAC USER & CAMERA MATRIX MANAGER -->
-        <div id="adminOnlyWrapper" class="space-y-4">
+        <!-- ADMIN ONLY WRAPPER -->
+        <div id="adminOnlyWrapper" class="space-y-3.5">
+          <!-- 2. Quick Google Drive 1-Key Connection Card -->
           <div class="glass-card rounded-2xl p-4 space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
-                  <i data-lucide="shield-check" class="w-4 h-4 text-cyan-400"></i>
-                  <span>Quản lý Tài khoản & Phân quyền Camera</span>
-                </h2>
-                <p class="text-xs text-slate-400 mt-0.5">Chọn rõ từng tài khoản được phép xem trực tiếp hoặc xem lại đúng những camera nào</p>
+              <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="hard-drive" class="w-4 h-4 text-emerald-400"></i>
+                <span>Kết nối Google Drive (Chỉ cần 1 API Key)</span>
+              </h2>
+              <span id="oauthStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Chưa kết nối</span>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+              <div class="space-y-1">
+                <label for="cfgDriveFolder" class="block text-[11px] font-semibold text-slate-300">Link hoặc Folder ID thư mục Camera-NEC</label>
+                <input id="cfgDriveFolder" type="text" placeholder="Dán link thư mục Google Drive..." class="w-full px-3 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
               </div>
-              <button type="button" id="btnCreateNewUser" class="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow">
-                <i data-lucide="user-plus" class="w-4 h-4"></i>
+
+              <div class="space-y-1">
+                <label for="cfgDriveApiKey" class="block text-[11px] font-semibold text-slate-300">Google Drive API Key (AIza...)</label>
+                <div class="relative flex items-center">
+                  <input id="cfgDriveApiKey" type="password" placeholder="Dán 1 API Key duy nhất (AIza...)" class="w-full pl-3 pr-9 py-2 rounded-xl bg-slate-950/90 border border-slate-700 text-xs font-mono-num text-white focus:border-cyan-400 focus:outline-none" />
+                  <button type="button" id="btnToggleDriveKeyVis" title="Hiện/ẩn key" class="absolute right-2 p-1 text-slate-400 hover:text-cyan-300">
+                    <i data-lucide="eye" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-slate-400 leading-relaxed">
+              Mở thư mục Drive → <b>Chia sẻ → Bất kỳ ai có đường liên kết (Người xem)</b>, dán link thư mục và 1 <b>Google API Key</b> vào trên là xem lại được ngay trên mọi thiết bị mà không cần đăng nhập OAuth.
+            </p>
+
+            <div id="oauthDiagnosticBox" class="hidden text-[11px] leading-relaxed p-2.5 rounded-xl border"></div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnSaveSystemConfig" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span>Lưu &amp; Kiểm tra kết nối</span>
+                </button>
+                <button type="button" id="btnClearClipCache" class="px-3 py-2 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold flex items-center gap-1.5">
+                  <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                  <span>Xóa cache video</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 3. User & Camera Permissions Card -->
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-extrabold text-white flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-cyan-400"></i>
+                  <span>Tài khoản &amp; Phân quyền Camera</span>
+                </h2>
+                <p class="text-[11px] text-slate-400 mt-0.5">Cấp quyền xem trực tiếp / xem lại cho từng tài khoản</p>
+              </div>
+              <button type="button" id="btnCreateNewUser" class="px-3 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs flex items-center gap-1 shadow shrink-0">
+                <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
                 <span>Thêm tài khoản</span>
               </button>
             </div>
 
-            <div id="adminUsersList" class="space-y-2.5"></div>
+            <div id="adminUsersList" class="space-y-2"></div>
 
-            <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div class="pt-2.5 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2 text-xs">
               <label class="inline-flex items-center gap-2 cursor-pointer text-slate-300">
                 <input type="checkbox" id="chkShowDemoAccountsLogin" class="rounded accent-cyan-400" checked />
-                <span>Hiện nút chọn nhanh tài khoản mẫu ở màn hình Đăng nhập</span>
+                <span>Hiện nút tài khoản mẫu khi đăng nhập</span>
               </label>
-              <button type="button" id="btnExportEncryptedConfig" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-semibold flex items-center gap-1.5">
-                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
-                <span>Sao chép JSON Phân quyền (đưa lên Worker/Server)</span>
+              <button type="button" id="btnDownloadUsersConfigJson" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-xs flex items-center gap-1.5">
+                <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+                <span>Xuất users-config.json</span>
               </button>
             </div>
           </div>
 
-          <!-- ADMIN ONLY: GOOGLE DRIVE OAUTH2 + NEC + OPTIONAL GATEWAY -->
-          <div class="glass-card rounded-2xl p-4 space-y-4">
-            <div>
-              <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
-                <i data-lucide="cloud-cog" class="w-4 h-4 text-emerald-400"></i>
-                <span>Kết nối Google Drive (OAuth 2.0) & Bảng Camera NEC</span>
-              </h2>
-              <p class="text-xs text-slate-400 mt-0.5">Hỗ trợ đăng nhập Google OAuth 2.0 giống bản iOS gốc và xuất file đồng bộ tài khoản trực tiếp lên GitHub Pages</p>
-            </div>
+          <!-- 4. Collapsible Advanced Settings (OAuth 2.0, NEC, HA, Gateway) -->
+          <details class="glass-card rounded-2xl overflow-hidden group">
+            <summary class="px-4 py-3 cursor-pointer select-none flex items-center justify-between text-xs font-bold text-slate-300 hover:text-white">
+              <span class="flex items-center gap-2">
+                <i data-lucide="sliders-horizontal" class="w-4 h-4 text-slate-400"></i>
+                <span>Cài đặt nâng cao (OAuth 2.0, Máy chủ NEC / Home Assistant, Gateway)</span>
+              </span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400 transition-transform group-open:rotate-180"></i>
+            </summary>
 
-            <!-- Google OAuth 2.0 Card -->
-            <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-cyan-500/30 space-y-3">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-extrabold text-cyan-300">Xác thực Google Drive bằng OAuth 2.0</span>
-                <span id="oauthStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Chưa đăng nhập OAuth</span>
-              </div>
-
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div class="px-4 pb-4 pt-2 border-t border-slate-800/80 space-y-4">
+              <!-- NEC / HA / Retention / Gateway -->
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 <div class="space-y-1">
-                  <label for="cfgOauthClientId" class="block text-[11px] font-semibold text-slate-300">Google OAuth Client ID — Loại Web application (.apps.googleusercontent.com)</label>
-                  <input id="cfgOauthClientId" type="text" placeholder="Dán Web Client ID (xxxx.apps.googleusercontent.com)..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono-num text-white focus:border-cyan-400 focus:outline-none" />
+                  <label for="cfgNecBaseUrl" class="block text-[11px] font-semibold text-slate-300">Địa chỉ Bảng Camera NEC</label>
+                  <input id="cfgNecBaseUrl" type="url" value="https://camera.ha-duongnt.io.vn" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
                 </div>
 
                 <div class="space-y-1">
-                  <label for="cfgDriveFolder" class="block text-[11px] font-semibold text-slate-300">Link hoặc Folder ID thư mục Camera-NEC trên Drive</label>
-                  <input id="cfgDriveFolder" type="text" placeholder="Dán link thư mục Camera-NEC..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+                  <label for="cfgHaBaseUrl" class="block text-[11px] font-semibold text-slate-300">Địa chỉ Home Assistant</label>
+                  <input id="cfgHaBaseUrl" type="url" value="https://ha-duongnt.io.vn" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+                </div>
+
+                <div class="space-y-1">
+                  <label for="cfgRetentionDays" class="block text-[11px] font-semibold text-slate-300">Tự động dọn video cũ trên Drive</label>
+                  <select id="cfgRetentionDays" class="w-full px-3 py-2 rounded-xl bg-slate-950/80 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                    <option value="0">Không xóa (giữ mãi)</option>
+                    <option value="3">Xóa sau 3 ngày</option>
+                    <option value="7">Xóa sau 7 ngày</option>
+                    <option value="14">Xóa sau 14 ngày</option>
+                    <option value="30">Xóa sau 30 ngày</option>
+                    <option value="60">Xóa sau 60 ngày</option>
+                    <option value="90">Xóa sau 90 ngày</option>
+                  </select>
+                </div>
+
+                <div class="space-y-1">
+                  <label for="cfgGatewayUrl" class="block text-[11px] font-semibold text-slate-400">Backend API Gateway (Tùy chọn)</label>
+                  <input id="cfgGatewayUrl" type="url" placeholder="Để trống nếu dùng GitHub Pages" class="w-full px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-white focus:border-cyan-400 focus:outline-none" />
                 </div>
               </div>
 
-              <div class="text-[11px] text-slate-300 leading-relaxed bg-black/35 p-3 rounded-xl border border-slate-800 space-y-1.5">
-                <div class="font-bold text-cyan-300">Hướng dẫn cấu hình Google Cloud Console (bắt buộc để đăng nhập Web/PWA):</div>
-                <div>1. Vào <b>Google Cloud Console → APIs &amp; Services → Credentials → Create Credentials → OAuth client ID</b>, chọn loại <b>Web application</b> (không dùng Client ID loại iOS cũ <code class="text-amber-300">1000462455850-e6ev...</code>).</div>
-                <div>2. Thêm vào <b>Authorized JavaScript origins</b>: <code id="lblCurrentJsOrigin" class="text-emerald-300">https://thanhduongnmc24-gif.github.io</code></div>
-                <div>3. Thêm vào <b>Authorized redirect URIs</b>: <code id="lblCurrentRedirectUri" class="text-emerald-300">https://thanhduongnmc24-gif.github.io/CamPWA/</code></div>
-                <div>4. Vào <b>OAuth consent screen → Test users</b> và thêm email Gmail của bạn (nếu app đang ở trạng thái <i>Testing</i>).</div>
+              <!-- Optional OAuth 2.0 (for private non-shared Drive folders) -->
+              <div class="p-3 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2.5">
+                <div class="text-[11px] font-bold text-slate-300">Đăng nhập Google OAuth 2.0 (chỉ cần nếu thư mục Drive để Riêng tư)</div>
+                <div class="space-y-1">
+                  <label for="cfgOauthClientId" class="block text-[11px] text-slate-400">Web OAuth Client ID (.apps.googleusercontent.com)</label>
+                  <input id="cfgOauthClientId" type="text" placeholder="xxxx.apps.googleusercontent.com (loại Web application)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs font-mono-num text-white focus:border-cyan-400 focus:outline-none" />
+                </div>
+                <div class="text-[10px] text-slate-400 space-y-0.5">
+                  <div>JS Origin: <code id="lblCurrentJsOrigin" class="text-emerald-300">https://thanhduongnmc24-gif.github.io</code></div>
+                  <div>Redirect URI: <code id="lblCurrentRedirectUri" class="text-emerald-300">https://thanhduongnmc24-gif.github.io/CamPWA/</code></div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="btnSignInGoogleOAuth" class="px-3 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-xs">
+                    Đăng nhập OAuth 2.0
+                  </button>
+                  <button type="button" id="btnSignInGoogleOAuthRedirect" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs">
+                    Chuyển trang
+                  </button>
+                  <button type="button" id="btnSignOutGoogleOAuth" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 text-xs">
+                    Đăng xuất OAuth
+                  </button>
+                  <button type="button" id="btnCopyJsOrigin" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px]">
+                    Copy Origin
+                  </button>
+                  <button type="button" id="btnCopyRedirectUri" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-[11px]">
+                    Copy Redirect
+                  </button>
+                </div>
               </div>
 
-              <div id="oauthDiagnosticBox" class="hidden text-[11px] leading-relaxed p-2.5 rounded-xl border"></div>
-
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="btnSignInGoogleOAuth" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
-                  <i data-lucide="key-round" class="w-4 h-4"></i>
-                  <span>Đăng nhập Google Drive (OAuth 2.0)</span>
+              <!-- Server Sync Tools -->
+              <div class="flex flex-wrap items-center gap-2 pt-1">
+                <button type="button" id="btnExportEncryptedConfig" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 text-xs font-semibold flex items-center gap-1.5">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                  <span>Sao chép JSON Phân quyền</span>
                 </button>
-                <button type="button" id="btnSignInGoogleOAuthRedirect" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-500/40 text-xs font-semibold">
-                  Đăng nhập (Chuyển trang)
-                </button>
-                <button type="button" id="btnSignOutGoogleOAuth" class="hidden px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 text-xs font-semibold">
-                  Đăng xuất OAuth
-                </button>
-                <button type="button" id="btnCopyJsOrigin" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
-                  Copy JS Origin
-                </button>
-                <button type="button" id="btnCopyRedirectUri" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
-                  Copy Redirect URI
-                </button>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-              <div class="space-y-1.5">
-                <label for="cfgNecBaseUrl" class="block text-xs font-semibold text-slate-300">Địa chỉ Bảng Camera NEC (Xem Trực Tiếp 4G)</label>
-                <input id="cfgNecBaseUrl" type="url" value="https://camera.ha-duongnt.io.vn" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
-              </div>
-
-              <div class="space-y-1.5">
-                <label for="cfgDriveApiKey" class="block text-xs font-semibold text-slate-300">Hoặc dùng Google API Key / Token thủ công (Tùy chọn)</label>
-                <input id="cfgDriveApiKey" type="password" placeholder="Để trống nếu đã đăng nhập OAuth 2.0 ở trên" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
-              </div>
-
-              <div class="space-y-1.5">
-                <label for="cfgHaBaseUrl" class="block text-xs font-semibold text-slate-300">Địa chỉ Home Assistant</label>
-                <input id="cfgHaBaseUrl" type="url" value="https://ha-duongnt.io.vn" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
-              </div>
-
-              <div class="space-y-1.5">
-                <label for="cfgRetentionDays" class="block text-xs font-semibold text-slate-300">Tự động dọn video cũ trên Google Drive</label>
-                <select id="cfgRetentionDays" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none">
-                  <option value="0">Không xóa (giữ mãi)</option>
-                  <option value="3">Xóa sau 3 ngày</option>
-                  <option value="7">Xóa sau 7 ngày</option>
-                  <option value="14">Xóa sau 14 ngày</option>
-                  <option value="30">Xóa sau 30 ngày</option>
-                  <option value="60">Xóa sau 60 ngày</option>
-                  <option value="90">Xóa sau 90 ngày</option>
-                </select>
-              </div>
-
-              <div class="space-y-1.5 md:col-span-2">
-                <label for="cfgGatewayUrl" class="block text-xs font-semibold text-slate-400">Backend API Gateway (TÙY CHỌN — CỨ ĐỂ TRỐNG nếu bạn chỉ dùng GitHub Pages)</label>
-                <input id="cfgGatewayUrl" type="url" placeholder="Để trống! Chỉ nhập khi bạn tự cài thêm Cloudflare Worker hoặc Docker riêng" class="w-full px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-white focus:border-cyan-400 focus:outline-none" />
-              </div>
-            </div>
-
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="btnSaveSystemConfig" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
-                  <i data-lucide="save" class="w-4 h-4"></i>
-                  <span>Lưu cấu hình</span>
-                </button>
-                <button type="button" id="btnDownloadUsersConfigJson" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-xs flex items-center gap-1.5">
-                  <i data-lucide="file-down" class="w-4 h-4"></i>
-                  <span>Tải file users-config.json (Đồng bộ lên GitHub)</span>
-                </button>
-                <button type="button" id="btnSyncUsersToGateway" class="hidden px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs">
+                <button type="button" id="btnSyncUsersToGateway" class="hidden px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 font-semibold text-xs">
                   <span>Đồng bộ Gateway</span>
                 </button>
               </div>
-              <button type="button" id="btnClearClipCache" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5">
-                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                <span>Xóa bộ đệm video</span>
-              </button>
             </div>
-          </div>
+          </details>
         </div>
       </section>
     </div>
@@ -1450,6 +1466,8 @@
 
     function updateOAuthStatusUI() {
       const hasValidOauth = Boolean(state.config.oauthAccessToken && (!state.config.oauthTokenExpiry || Date.now() < state.config.oauthTokenExpiry));
+      const hasApiKey = Boolean((state.config.driveApiKey || '').trim());
+      const hasFolder = Boolean(extractDriveFolderId(state.config.driveRootFolder));
       const oauthBadge = document.getElementById('oauthStatusBadge');
       const signOutBtn = document.getElementById('btnSignOutGoogleOAuth');
       if (oauthBadge) {
@@ -1457,10 +1475,16 @@
           const remainMin = state.config.oauthTokenExpiry
             ? Math.max(1, Math.round((state.config.oauthTokenExpiry - Date.now()) / 60000))
             : 60;
-          oauthBadge.textContent = 'Đã kết nối OAuth 2.0 (còn ~' + remainMin + ' phút)';
+          oauthBadge.textContent = 'Đã kết nối (OAuth • ~' + remainMin + 'p)';
           oauthBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        } else if (hasApiKey && hasFolder) {
+          oauthBadge.textContent = 'Đã kết nối (API Key)';
+          oauthBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        } else if (hasApiKey) {
+          oauthBadge.textContent = 'Thiếu link thư mục Drive';
+          oauthBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40';
         } else {
-          oauthBadge.textContent = 'Chưa đăng nhập OAuth';
+          oauthBadge.textContent = 'Chưa kết nối';
           oauthBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300';
         }
       }
@@ -3179,7 +3203,13 @@
         showToast('Đã tải users-config.json — tải đè file này vào thư mục web/ trên GitHub để mọi máy nhận tài khoản mới!');
       });
 
-      document.getElementById('btnSaveSystemConfig').addEventListener('click', () => {
+      document.getElementById('btnToggleDriveKeyVis').addEventListener('click', () => {
+        const inp = document.getElementById('cfgDriveApiKey');
+        if (!inp) return;
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      document.getElementById('btnSaveSystemConfig').addEventListener('click', async () => {
         state.config.gatewayUrl = document.getElementById('cfgGatewayUrl').value.trim();
         state.config.necBaseUrl = document.getElementById('cfgNecBaseUrl').value.trim() || 'https://camera.ha-duongnt.io.vn';
         state.config.haBaseUrl = document.getElementById('cfgHaBaseUrl').value.trim() || 'https://ha-duongnt.io.vn';
@@ -3188,7 +3218,43 @@
         state.config.driveApiKey = document.getElementById('cfgDriveApiKey').value.trim();
         state.config.retentionDays = Number(document.getElementById('cfgRetentionDays').value || 0);
         savePersistedState();
-        showToast('Đã lưu cấu hình kết nối hệ thống');
+        updateOAuthStatusUI();
+
+        const folderId = extractDriveFolderId(state.config.driveRootFolder);
+        const auth = getActiveDriveAuth();
+        if (!folderId || !auth) {
+          showOAuthDiagnostic('Đã lưu cấu hình. Hãy dán đủ Link thư mục Drive và 1 Google API Key để xem lại video.', 'warn');
+          showToast('Đã lưu cấu hình hệ thống');
+          return;
+        }
+
+        const btn = document.getElementById('btnSaveSystemConfig');
+        const origHtml = btn.innerHTML;
+        btn.disabled = true;
+        btn.textContent = 'Đang kiểm tra Drive...';
+        try {
+          const folders = await queryGoogleDriveFiles(
+            `'${folderId}' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'`
+          );
+          const names = folders.map(f => f.name).slice(0, 6).join(', ');
+          const msg = folders.length > 0
+            ? `Kết nối Google Drive thành công! Tìm thấy ${folders.length} thư mục camera (${names}${folders.length > 6 ? '...' : ''}).`
+            : 'Kết nối Google Drive thành công! (Thư mục hiện chưa có thư mục con nào.)';
+          showOAuthDiagnostic(msg, 'ok');
+          showToast('Kết nối Google Drive thành công!');
+        } catch (err) {
+          const code = String(err && err.message || err);
+          let hint = 'Kiểm tra lại API Key đã bật "Google Drive API" trong Google Cloud Console chưa và thư mục Drive đã bật chia sẻ "Bất kỳ ai có đường liên kết (Người xem)" chưa.';
+          if (code.includes('400')) hint = 'API Key không hợp lệ (HTTP 400). Hãy copy lại đúng Google API Key (bắt đầu bằng AIza...).';
+          else if (code.includes('403')) hint = 'Google từ chối truy cập (HTTP 403). Hãy bật "Google Drive API" trong Google Cloud Console và kiểm tra quyền chia sẻ công khai (Người xem) của thư mục.';
+          else if (code.includes('404')) hint = 'Không tìm thấy thư mục (HTTP 404). Hãy kiểm tra lại link thư mục và bật chia sẻ "Bất kỳ ai có đường liên kết".';
+          showOAuthDiagnostic('Đã lưu cấu hình, nhưng kiểm tra Drive chưa thông: ' + hint, 'err');
+          showToast('Lỗi kiểm tra Google Drive (' + code + ')', 'err');
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = origHtml;
+          refreshIcons();
+        }
       });
 
       document.getElementById('btnSyncUsersToGateway').addEventListener('click', async () => {
