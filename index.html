@@ -298,6 +298,7 @@
             <canvas id="pbSimCanvas" class="w-full h-full block"></canvas>
             <video id="pbRealVideoA" class="hidden w-full h-full object-contain bg-black" playsinline webkit-playsinline preload="auto"></video>
             <video id="pbRealVideoB" class="hidden w-full h-full object-contain bg-black" playsinline webkit-playsinline preload="auto"></video>
+            <iframe id="pbDrivePreviewFrame" title="Google Drive Video Preview" class="hidden w-full h-full border-0 bg-black" allow="autoplay; fullscreen" allowfullscreen></iframe>
 
             <!-- Top Overlay: Clean Clock Timestamp & Fullscreen Button -->
             <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
@@ -1827,9 +1828,40 @@
       return { bytes, patched };
     }
 
-    async function getPlayableClipBlobUrl(clip) {
+    function hideDrivePreviewFallback() {
+      const f = document.getElementById('pbDrivePreviewFrame');
+      if (f && !f.classList.contains('hidden')) {
+        f.classList.add('hidden');
+        f.src = 'about:blank';
+      }
+    }
+
+    function activateDrivePreviewFallback(clip) {
+      if (!clip || !clip.id) return;
+      pauseAllPlaybackVideos();
+      const vA = document.getElementById('pbRealVideoA');
+      const vB = document.getElementById('pbRealVideoB');
+      if (vA) vA.classList.add('hidden');
+      if (vB) vB.classList.add('hidden');
+      document.getElementById('pbSimCanvas').classList.add('hidden');
+      document.getElementById('pbSpinner').classList.add('hidden');
+      hidePlaybackVideoError();
+      const f = document.getElementById('pbDrivePreviewFrame');
+      if (f) {
+        const previewUrl = 'https://drive.google.com/file/d/' + encodeURIComponent(clip.id) + '/preview';
+        if (f.getAttribute('data-clip-id') !== clip.id) {
+          f.setAttribute('data-clip-id', clip.id);
+          f.src = previewUrl;
+        }
+        f.classList.remove('hidden');
+      }
+      showToast('Video HEVC/hev1 — tự chuyển sang trình phát tương thích Google Drive', 'warn');
+    }
+
+    async function getPlayableClipBlobUrl(clip, forcePatchHev1) {
       if (!clip || !clip.streamUrl) return '';
-      const cacheKey = clip.id + '|' + clip.streamUrl;
+      const patchFlag = forcePatchHev1 ? '1' : '0';
+      const cacheKey = clip.id + '|' + clip.streamUrl + '|p' + patchFlag;
       if (mediaBlobCache.has(cacheKey)) return mediaBlobCache.get(cacheKey);
       if (activeClipDownloads.has(cacheKey)) return activeClipDownloads.get(cacheKey);
 
@@ -1848,34 +1880,41 @@
         }
 
         const storageKey = 'https://drivecam-local-cache/' + encodeURIComponent(clip.id) + '.mp4';
-        let blob = null;
+        let rawBuffer = null;
 
-        // 1. Check persistent Cache API first (0ms offline-ready, like DriveClipCache.swift!)
+        // 1. Check persistent Cache API first (stores original untouched MP4 bytes!)
         try {
           if ('caches' in window) {
-            const cache = await caches.open('drivecam-clip-cache-v2');
+            const cache = await caches.open('drivecam-clip-cache-v3');
             const cachedResp = await cache.match(storageKey);
             if (cachedResp) {
-              const b = await cachedResp.blob();
-              if (b && b.size > 4096) blob = b;
+              const ab = await cachedResp.arrayBuffer();
+              if (ab && ab.byteLength > 4096) rawBuffer = ab;
             }
           }
         } catch (e) {}
 
-        // 2. Download via fetch() (avoids Google Drive 302 redirect failures in <video>) & patch hev1 -> hvc1
-        if (!blob) {
+        // 2. Download original MP4 via fetch() (avoids Google Drive 302 redirect failures in <video>)
+        if (!rawBuffer) {
           const resp = await fetch(fetchUrl, fetchHeaders ? { headers: fetchHeaders } : undefined);
           if (!resp.ok) throw new Error('Drive Media HTTP ' + resp.status);
-          const buf = await resp.arrayBuffer();
-          if (!buf || buf.byteLength < 1024) throw new Error('File video rỗng hoặc lỗi tải');
-          const { bytes } = patchHev1ToHvc1(buf);
-          blob = new Blob([bytes], { type: 'video/mp4' });
+          const ab = await resp.arrayBuffer();
+          if (!ab || ab.byteLength < 1024) throw new Error('File video rỗng hoặc lỗi tải');
+          rawBuffer = ab;
           try {
             if ('caches' in window) {
-              const cache = await caches.open('drivecam-clip-cache-v2');
-              await cache.put(storageKey, new Response(blob, { headers: { 'Content-Type': 'video/mp4' } }));
+              const cache = await caches.open('drivecam-clip-cache-v3');
+              await cache.put(storageKey, new Response(ab.slice(0), { headers: { 'Content-Type': 'video/mp4' } }));
             }
           } catch (e) {}
+        }
+
+        let blob;
+        if (forcePatchHev1) {
+          const { bytes } = patchHev1ToHvc1(rawBuffer.slice(0));
+          blob = new Blob([bytes], { type: 'video/mp4' });
+        } else {
+          blob = new Blob([rawBuffer], { type: 'video/mp4' });
         }
 
         const bUrl = URL.createObjectURL(blob);
@@ -2359,6 +2398,7 @@
 
       if (!clip || !clip.streamUrl) {
         pauseAllPlaybackVideos();
+        hideDrivePreviewFallback();
         if (activeVid) activeVid.classList.add('hidden');
         if (standbyVid) standbyVid.classList.add('hidden');
         simCvs.classList.remove('hidden');
@@ -2368,6 +2408,13 @@
 
       simCvs.classList.add('hidden');
       hidePlaybackVideoError();
+
+      // If preview fallback is already showing this exact clip, keep it
+      const prevFrame = document.getElementById('pbDrivePreviewFrame');
+      if (prevFrame && !prevFrame.classList.contains('hidden') && prevFrame.getAttribute('data-clip-id') === clip.id) {
+        return;
+      }
+      hideDrivePreviewFallback();
 
       // Case 1: Active video already has this exact clip loaded -> just seek/play/sync rate!
       if (activeVid.getAttribute('data-clip-id') === clip.id && activeVid.src) {
@@ -2385,7 +2432,7 @@
       const myGen = ++playbackGen;
 
       // Case 2: 0ms GAPLESS SWAP! Standby video already pre-buffered this exact clip (like AVQueuePlayer!)
-      if (standbyVid.getAttribute('data-clip-id') === clip.id && standbyVid.src) {
+      if (standbyVid.getAttribute('data-clip-id') === clip.id && standbyVid.src && standbyVid.videoWidth > 0) {
         try { activeVid.pause(); } catch (e) {}
         activeVid.classList.add('hidden');
         activeVideoSlot = activeVideoSlot === 'A' ? 'B' : 'A';
@@ -2404,57 +2451,83 @@
         return;
       }
 
-      // Case 3: Fetch clip via DriveClipCache (Cache API + hev1->hvc1 patch) & play!
+      // Case 3: Play original untouched MP4 first -> if videoWidth === 0 (black screen!), auto-retry hev1->hvc1 patch -> if still 0x0, auto-switch to Google Drive H.264 Preview!
       activeVid.classList.remove('hidden');
       standbyVid.classList.add('hidden');
       document.getElementById('pbSpinner').classList.remove('hidden');
-      try {
-        const blobUrl = await getPlayableClipBlobUrl(clip);
-        if (myGen !== playbackGen) return;
-        const vid = getActivePlaybackVideo();
-        vid.setAttribute('data-clip-id', clip.id);
-        vid.setAttribute('data-loaded-url', clip.streamUrl);
-        vid.onloadedmetadata = () => {
+
+      async function loadWithMode(usePatch) {
+        try {
+          const blobUrl = await getPlayableClipBlobUrl(clip, usePatch);
           if (myGen !== playbackGen) return;
-          document.getElementById('pbSpinner').classList.add('hidden');
-          hidePlaybackVideoError();
-          if (isFinite(vid.duration) && vid.duration > 1) {
-            clip.durationSeconds = Math.round(vid.duration);
-            document.getElementById('pbClipSlider').max = String(clip.durationSeconds);
-            document.getElementById('pbDurationSecLabel').textContent = formatClockMMSS(clip.durationSeconds);
-          }
-          if (state.playback.currentOffsetSec > 0.5 && state.playback.currentOffsetSec < (vid.duration || 9999)) {
-            try { vid.currentTime = state.playback.currentOffsetSec; } catch (e) {}
-          }
-          vid.playbackRate = state.playback.playbackRate;
+          const vid = getActivePlaybackVideo();
+          vid.setAttribute('data-clip-id', clip.id);
+          vid.setAttribute('data-loaded-url', clip.streamUrl);
+          vid.setAttribute('data-use-patch', usePatch ? '1' : '0');
+
+          const handleReady = () => {
+            if (myGen !== playbackGen) return;
+            document.getElementById('pbSpinner').classList.add('hidden');
+            hidePlaybackVideoError();
+
+            // Detect 0x0 black screen (audio/timer runs but no video frames decoded, exact equivalent of DrivePlaybackEngine.swift line 614!)
+            if (vid.readyState >= 1 && (vid.videoWidth <= 1 || vid.videoHeight <= 1)) {
+              if (!usePatch) {
+                loadWithMode(true);
+                return;
+              }
+              activateDrivePreviewFallback(clip);
+              return;
+            }
+
+            if (isFinite(vid.duration) && vid.duration > 1) {
+              clip.durationSeconds = Math.round(vid.duration);
+              document.getElementById('pbClipSlider').max = String(clip.durationSeconds);
+              document.getElementById('pbDurationSecLabel').textContent = formatClockMMSS(clip.durationSeconds);
+            }
+            if (state.playback.currentOffsetSec > 0.5 && state.playback.currentOffsetSec < (vid.duration || 9999)) {
+              try { vid.currentTime = state.playback.currentOffsetSec; } catch (e) {}
+            }
+            vid.playbackRate = state.playback.playbackRate;
+            vid.muted = state.playback.isMuted;
+            if (state.playback.isPlaying) vid.play().catch(() => {});
+            preloadUpcomingClips(state.playback.currentClipIndex, myGen);
+          };
+
+          vid.onloadedmetadata = handleReady;
+          vid.onloadeddata = () => {
+            if (myGen !== playbackGen) return;
+            if (vid.videoWidth <= 1 || vid.videoHeight <= 1) {
+              if (!usePatch) { loadWithMode(true); return; }
+              activateDrivePreviewFallback(clip);
+            }
+          };
+          vid.oncanplay = () => {
+            if (myGen === playbackGen) document.getElementById('pbSpinner').classList.add('hidden');
+          };
+          vid.onerror = () => {
+            if (myGen !== playbackGen) return;
+            if (!usePatch) {
+              loadWithMode(true);
+              return;
+            }
+            activateDrivePreviewFallback(clip);
+          };
+          vid.src = blobUrl;
           vid.muted = state.playback.isMuted;
-          if (state.playback.isPlaying) vid.play().catch(() => {});
-          preloadUpcomingClips(state.playback.currentClipIndex, myGen);
-        };
-        vid.oncanplay = () => {
-          if (myGen === playbackGen) document.getElementById('pbSpinner').classList.add('hidden');
-        };
-        vid.onerror = () => {
+          vid.playbackRate = state.playback.playbackRate;
+          vid.load();
+        } catch (err) {
           if (myGen !== playbackGen) return;
           document.getElementById('pbSpinner').classList.add('hidden');
-          const errCode = vid.error ? vid.error.code : 0;
           showPlaybackVideoError(
-            'Trình duyệt không giải mã được codec video này (mã lỗi ' + errCode + '). Bạn có thể bấm Mở trên Drive hoặc dùng Safari/Chrome mới nhất.',
+            'Không tải được file video (' + (err && err.message ? err.message : 'lỗi mạng/quyền Drive') + '). Kiểm tra lại API Key & quyền chia sẻ công khai của thư mục Drive.',
             clip.id
           );
-        };
-        vid.src = blobUrl;
-        vid.muted = state.playback.isMuted;
-        vid.playbackRate = state.playback.playbackRate;
-        vid.load();
-      } catch (err) {
-        if (myGen !== playbackGen) return;
-        document.getElementById('pbSpinner').classList.add('hidden');
-        showPlaybackVideoError(
-          'Không tải được file video (' + (err && err.message ? err.message : 'lỗi mạng/quyền Drive') + '). Kiểm tra lại API Key & quyền chia sẻ công khai của thư mục Drive.',
-          clip.id
-        );
+        }
       }
+
+      loadWithMode(false);
     }
 
     async function scrubToDayMinute(targetMinute) {
@@ -3740,6 +3813,7 @@
           if ('caches' in window) {
             await caches.delete('drivecam-clip-cache-v1');
             await caches.delete('drivecam-clip-cache-v2');
+            await caches.delete('drivecam-clip-cache-v3');
           }
         } catch (e) {}
         showToast('Đã xóa toàn bộ bộ đệm video trên thiết bị');
