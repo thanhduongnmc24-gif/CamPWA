@@ -1,0 +1,2802 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#03112d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="DriveCam" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <title>DriveCam NEC — Hệ Thống Camera PWA & Phân Quyền</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
+    :root {
+      color-scheme: dark;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #03112d;
+      color: #f8fafc;
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .nec-bg {
+      background:
+        radial-gradient(circle at 15% 22%, rgba(59, 130, 246, 0.26), transparent 42%),
+        radial-gradient(circle at 86% 20%, rgba(236, 72, 153, 0.20), transparent 40%),
+        radial-gradient(circle at 57% 78%, rgba(168, 85, 247, 0.22), transparent 45%),
+        linear-gradient(135deg, #03112d 0%, #11133f 52%, #421344 100%);
+    }
+    .playback-bg {
+      background: linear-gradient(180deg, #060d18 0%, #0a121e 100%);
+    }
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(103, 232, 249, 0.22);
+    }
+    .cam-border-featured {
+      border: 1px solid rgba(102, 235, 255, 0.45);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    .cam-border-grid {
+      border: 1px solid rgba(102, 235, 255, 0.28);
+    }
+    .cam-border-swap {
+      border: 2.5px solid #facc15 !important;
+      box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.25);
+    }
+    .safe-pt { padding-top: max(0.65rem, var(--safe-top)); }
+    .safe-pb { padding-bottom: calc(4.5rem + var(--safe-bottom)); }
+    .nav-safe-pb { padding-bottom: max(0.45rem, var(--safe-bottom)); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type="range"] {
+      accent-color: #06b6d4;
+    }
+  </style>
+</head>
+<body class="nec-bg selection:bg-cyan-500/30">
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2">
+    <div id="toastBox" class="px-4 py-2.5 rounded-full bg-slate-950/90 border border-cyan-400/40 text-xs sm:text-sm font-semibold text-white shadow-2xl flex items-center gap-2">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-cyan-400"></span>
+      <span id="toastText">Thông báo</span>
+    </div>
+  </div>
+
+  <!-- ================= LOGIN SCREEN ================= -->
+  <main id="loginScreen" class="min-h-dvh flex flex-col items-center justify-center p-4">
+    <div class="w-full max-w-md glass-card rounded-3xl p-6 sm:p-8 shadow-2xl">
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="relative mb-3">
+          <img id="loginLogoImg" src="./icons/icon-192.png" alt="DriveCam Logo" class="w-20 h-20 rounded-2xl shadow-lg border border-cyan-400/40 max-w-full h-auto" />
+          <span class="absolute -bottom-1 -right-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500 text-slate-950 shadow">PWA</span>
+        </div>
+        <h1 class="text-2xl font-extrabold tracking-tight text-white">DriveCam NEC</h1>
+        <p class="text-xs sm:text-sm text-slate-300 mt-1">Hệ thống xem trực tiếp & xem lại Camera phân quyền theo tài khoản</p>
+        <div id="loginModeBadge" class="mt-2.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="loginModeBadgeText">Chế độ Web PWA độc lập</span>
+        </div>
+      </div>
+
+      <form id="loginForm" class="space-y-4">
+        <div>
+          <label for="loginUsername" class="block text-xs font-semibold text-slate-300 mb-1.5">Tên đăng nhập</label>
+          <div class="relative">
+            <input id="loginUsername" type="text" autocomplete="username" required placeholder="Nhập tài khoản (vd: admin)" class="w-full pl-10 pr-3 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80 focus:border-cyan-400 focus:outline-none text-sm text-white" />
+            <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+          </div>
+        </div>
+
+        <div>
+          <label for="loginPassword" class="block text-xs font-semibold text-slate-300 mb-1.5">Mật khẩu</label>
+          <div class="relative">
+            <input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Nhập mật khẩu" class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-slate-900/80 border border-slate-700/80 focus:border-cyan-400 focus:outline-none text-sm text-white" />
+            <i data-lucide="lock" class="w-4 h-4 text-slate-400 absolute left-3.5 top-3"></i>
+            <button type="button" id="btnToggleLoginPw" class="absolute right-3 top-2.5 p-1 text-slate-400 hover:text-cyan-300" aria-label="Hiện mật khẩu">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <div id="loginErrorBox" class="hidden p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-xs text-rose-200 font-medium"></div>
+
+        <button type="submit" id="btnLoginSubmit" class="w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-slate-950 font-bold text-sm shadow-lg shadow-cyan-500/20 transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i>
+          <span>Đăng nhập hệ thống</span>
+        </button>
+      </form>
+
+      <!-- Quick Demo / Preset Account Switcher (can be toggled off by Admin) -->
+      <div id="demoQuickAccountsBox" class="mt-6 pt-5 border-t border-slate-700/60">
+        <div class="flex items-center justify-between mb-2.5">
+          <span class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Đăng nhập nhanh để kiểm tra phân quyền</span>
+        </div>
+        <div class="grid grid-cols-1 gap-2">
+          <button type="button" data-quick-user="admin" data-quick-pw="admin123" class="quick-login-btn flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/75 hover:bg-slate-800/90 border border-cyan-500/30 text-left transition">
+            <div>
+              <div class="text-xs font-bold text-cyan-300">admin <span class="text-[10px] font-normal text-slate-400">(Quản trị viên)</span></div>
+              <div class="text-[11px] text-slate-400">Xem đủ 9 cam • Xem lại • Đa cam • Tải MP4 • Quản lý tài khoản</div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+          </button>
+          <button type="button" data-quick-user="giadinh" data-quick-pw="giadinh123" class="quick-login-btn flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/75 hover:bg-slate-800/90 border border-emerald-500/30 text-left transition">
+            <div>
+              <div class="text-xs font-bold text-emerald-300">giadinh <span class="text-[10px] font-normal text-slate-400">(Gia đình)</span></div>
+              <div class="text-[11px] text-slate-400">Chỉ 6 cam sinh hoạt chung (ẩn Chuồng Bò & Dahua Bếp)</div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+          </button>
+          <button type="button" data-quick-user="nhanvien" data-quick-pw="nhanvien123" class="quick-login-btn flex items-center justify-between px-3 py-2 rounded-xl bg-slate-900/75 hover:bg-slate-800/90 border border-amber-500/30 text-left transition">
+            <div>
+              <div class="text-xs font-bold text-amber-300">nhanvien <span class="text-[10px] font-normal text-slate-400">(Trông coi ngoài sân)</span></div>
+              <div class="text-[11px] text-slate-400">Chỉ 3 cam ngoài sân (Chuồng Bò, Imou Sân, Sân Sau 1) • Khóa Xem lại</div>
+            </div>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-amber-400 shrink-0"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="mt-4 flex items-center justify-between text-[11px] text-slate-400">
+        <button type="button" id="btnOpenGatewayModalFromLogin" class="hover:text-cyan-300 underline underline-offset-2 flex items-center gap-1">
+          <i data-lucide="server" class="w-3.5 h-3.5"></i>
+          <span>Kết nối Server API Gateway</span>
+        </button>
+        <button type="button" id="btnOpenInstallGuideLogin" class="hover:text-cyan-300 flex items-center gap-1">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5"></i>
+          <span>Cài App ra màn hình</span>
+        </button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ================= MAIN APP SHELL ================= -->
+  <div id="appShell" class="hidden min-h-dvh flex flex-col">
+    <!-- TOP HEADER -->
+    <header class="sticky top-0 z-30 safe-pt bg-slate-950/80 backdrop-blur-md border-b border-cyan-500/20 px-3 py-2.5">
+      <div class="max-w-5xl mx-auto flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img src="./icons/icon-192.png" alt="Logo" class="w-8 h-8 rounded-lg border border-cyan-400/40 shrink-0 max-w-full h-auto" />
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span id="headerTitle" class="text-sm sm:text-base font-bold text-white truncate">Camera NEC</span>
+              <span id="headerRoleBadge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">ADMIN</span>
+            </div>
+            <div id="headerUserSubtitle" class="text-[11px] text-slate-400 truncate">Tài khoản: admin • 9 camera</div>
+          </div>
+        </div>
+
+        <!-- Contextual Actions in Top Bar -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnLiveSwapToggle" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-300 text-xs font-bold flex items-center gap-1 transition">
+            <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+            <span id="lblLiveSwap">Đổi vị trí</span>
+          </button>
+          <button type="button" id="btnPlaybackMultiToggle" class="hidden px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-300 text-xs font-bold flex items-center gap-1 transition">
+            <i data-lucide="grid-2x2" class="w-3.5 h-3.5"></i>
+            <span id="lblPlaybackMulti">Đa cam</span>
+          </button>
+          <button type="button" id="btnReloadCurrentView" class="p-2 rounded-lg bg-slate-800/80 hover:bg-slate-700 text-cyan-300 border border-slate-700" title="Tải lại">
+            <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+          </button>
+          <button type="button" id="btnQuickLogout" class="p-2 rounded-lg bg-slate-800/80 hover:bg-rose-950/80 text-slate-300 hover:text-rose-300 border border-slate-700" title="Đổi tài khoản / Đăng xuất">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CONTENT VIEWS -->
+    <div class="flex-1 max-w-5xl w-full mx-auto safe-pb">
+
+      <!-- ====== TAB 1: LIVE VIEW (NEC CAMERA HUB) ====== -->
+      <section id="tabLive" class="p-2 sm:p-3 space-y-2.5">
+        <!-- NEC Top Pill Bar -->
+        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-sky-700/85 to-indigo-900/85 border border-cyan-400/45 shadow">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span id="liveCountPillText" class="text-xs font-bold text-white">Trực tiếp 4G / Wi-Fi (9 cam)</span>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <select id="liveSourceModeSelect" aria-label="Chế độ nguồn phát trực tiếp" class="px-2.5 py-1.5 rounded-full bg-slate-900/85 border border-slate-700 text-[11px] font-semibold text-cyan-200 focus:outline-none focus:border-cyan-400">
+              <option value="hud">Mô phỏng Trực quan (HUD)</option>
+              <option value="nec">Bảng NEC Live (4G/Wi-Fi)</option>
+              <option value="gateway">Server Proxy (Bảo mật JWT)</option>
+            </select>
+            <button type="button" id="btnResetCamOrder" class="hidden px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-200 transition">
+              Mặc định
+            </button>
+          </div>
+        </div>
+
+        <!-- Swap Instruction Banner -->
+        <div id="swapBanner" class="hidden mx-1 px-3 py-2 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-xs font-bold text-cyan-200 text-center">
+          Chạm vào camera thứ 1 cần đổi vị trí
+        </div>
+
+        <!-- No Live Permission Notice -->
+        <div id="noLivePermBox" class="hidden glass-card rounded-2xl p-8 text-center my-6">
+          <i data-lucide="shield-off" class="w-10 h-10 text-amber-400 mx-auto mb-2"></i>
+          <div class="text-base font-bold text-white">Tài khoản chưa được cấp quyền Xem trực tiếp</div>
+          <p class="text-xs text-slate-400 mt-1">Liên hệ Quản trị viên để bật quyền xem camera trực tiếp cho tài khoản này.</p>
+        </div>
+
+        <!-- Featured Top 2 Large Cameras (16:9 full width on mobile, 2 cols on desktop) -->
+        <div id="liveFeaturedContainer" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+
+        <!-- Remaining Cameras 2-Column Grid -->
+        <div id="liveGridContainer" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+      </section>
+
+      <!-- ====== TAB 2: PLAYBACK VIEW (GOOGLE DRIVE TIMELINE 24H) ====== -->
+      <section id="tabPlayback" class="hidden playback-bg min-h-[calc(100dvh-8rem)] p-2.5 sm:p-4 space-y-3 rounded-b-2xl">
+        <!-- Single Row: Camera + Month + Day Selectors -->
+        <div class="grid grid-cols-3 gap-2">
+          <div class="relative">
+            <select id="pbCameraSelect" aria-label="Chọn Camera xem lại" class="w-full appearance-none pl-7 pr-6 py-2 rounded-xl bg-white/10 border border-slate-700/80 text-xs font-bold text-white focus:outline-none focus:border-cyan-400 truncate"></select>
+            <i data-lucide="video" class="w-3.5 h-3.5 text-cyan-400 absolute left-2.5 top-2.5 pointer-events-none"></i>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-2.5 pointer-events-none"></i>
+          </div>
+
+          <div class="relative">
+            <select id="pbMonthSelect" aria-label="Chọn Tháng" class="w-full appearance-none pl-7 pr-6 py-2 rounded-xl bg-white/10 border border-slate-700/80 text-xs font-bold font-mono-num text-white focus:outline-none focus:border-emerald-400 truncate"></select>
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-400 absolute left-2.5 top-2.5 pointer-events-none"></i>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-2.5 pointer-events-none"></i>
+          </div>
+
+          <div class="relative">
+            <select id="pbDaySelect" aria-label="Chọn Ngày" class="w-full appearance-none pl-3 pr-6 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/60 text-xs font-bold font-mono-num text-white focus:outline-none focus:border-emerald-300 truncate"></select>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-emerald-200 absolute right-2 top-2.5 pointer-events-none"></i>
+          </div>
+        </div>
+
+        <!-- SINGLE CAMERA PLAYER MODE -->
+        <div id="pbSingleModeBox" class="space-y-3">
+          <!-- 16:9 Player Surface -->
+          <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+            <canvas id="pbSimCanvas" class="w-full h-full block"></canvas>
+            <video id="pbRealVideoA" class="hidden w-full h-full object-contain bg-black" playsinline></video>
+            <video id="pbRealVideoB" class="hidden w-full h-full object-contain bg-black" playsinline></video>
+
+            <!-- Top Overlay: Only Clock Timestamp & Fullscreen Button -->
+            <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
+              <div class="flex items-center gap-1.5">
+                <span id="pbClockOverlay" class="px-2.5 py-1 rounded-full bg-black/70 text-white font-mono-num text-xs font-bold border border-white/10">00:00:00</span>
+                <span id="pbSourceBadge" class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-semibold border border-cyan-400/30">Đệm 0ms</span>
+              </div>
+              <button type="button" id="btnPbFullscreen" class="pointer-events-auto p-2 rounded-full bg-black/70 hover:bg-black text-white border border-white/15 transition" title="Toàn màn hình & Thu phóng">
+                <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+
+            <!-- Loading Spinner -->
+            <div id="pbSpinner" class="hidden absolute inset-0 flex items-center justify-center bg-black/45">
+              <div class="w-10 h-10 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin"></div>
+            </div>
+          </div>
+
+          <!-- Transport Controls & Scrub Bar -->
+          <div class="glass-card rounded-2xl p-3 space-y-2.5">
+            <div class="flex items-center gap-2.5">
+              <span id="pbCurrentSecLabel" class="text-[11px] font-mono-num text-slate-400 w-11">00:00</span>
+              <input id="pbClipSlider" type="range" min="0" max="60" step="0.2" value="0" class="flex-1 h-1.5 rounded-lg cursor-pointer" />
+              <span id="pbDurationSecLabel" class="text-[11px] font-mono-num text-slate-400 w-11 text-right">01:00</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2">
+              <button type="button" id="btnPbMute" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-cyan-300 transition" title="Bật/Tắt tiếng">
+                <i data-lucide="volume-2" class="w-4 h-4"></i>
+              </button>
+
+              <div class="flex items-center gap-2 sm:gap-4">
+                <button type="button" id="btnPbPrevClip" class="p-2 rounded-xl hover:bg-white/10 text-white transition" title="Đoạn trước">
+                  <i data-lucide="skip-back" class="w-4 h-4"></i>
+                </button>
+                <button type="button" id="btnPbBack15" class="px-2 py-1.5 rounded-xl hover:bg-white/10 text-xs font-bold font-mono-num text-slate-200 transition">-15s</button>
+                <button type="button" id="btnPbPlayPause" class="w-11 h-11 rounded-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center justify-center shadow-lg shadow-cyan-500/25 transition" title="Phát / Tạm dừng">
+                  <i data-lucide="pause" class="w-5 h-5"></i>
+                </button>
+                <button type="button" id="btnPbFwd15" class="px-2 py-1.5 rounded-xl hover:bg-white/10 text-xs font-bold font-mono-num text-slate-200 transition">+15s</button>
+                <button type="button" id="btnPbNextClip" class="p-2 rounded-xl hover:bg-white/10 text-white transition" title="Đoạn tiếp">
+                  <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                </button>
+              </div>
+
+              <div class="flex items-center gap-1.5">
+                <select id="pbSpeedSelect" aria-label="Tốc độ phát" class="px-2 py-1.5 rounded-full bg-white/10 border border-slate-700 text-xs font-bold text-white focus:outline-none">
+                  <option value="0.5">0.5×</option>
+                  <option value="1" selected>1×</option>
+                  <option value="1.5">1.5×</option>
+                  <option value="2">2×</option>
+                  <option value="4">4×</option>
+                  <option value="8">8×</option>
+                </select>
+                <button type="button" id="btnPbDownload" class="p-2 rounded-xl bg-white/10 hover:bg-cyan-500/25 text-cyan-300 transition" title="Tải đoạn video MP4 về máy">
+                  <i data-lucide="download" class="w-4 h-4"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 24-HOUR INTERACTIVE TIMELINE (DriveTimelineView Port) -->
+          <div class="rounded-2xl bg-[#161c26] border border-slate-800 p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                <span id="tlDayClockText" class="text-xs sm:text-sm font-bold font-mono-num text-white">16:00:00</span>
+                <span id="tlDragHint" class="text-[11px] text-cyan-300 hidden">(Thả tay để phát)</span>
+              </div>
+              <div class="flex items-center gap-1">
+                <button type="button" data-tl-zoom="1" class="tl-zoom-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-white">1×</button>
+                <button type="button" data-tl-zoom="2" class="tl-zoom-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500 text-slate-950">2×</button>
+                <button type="button" data-tl-zoom="4" class="tl-zoom-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-white">4×</button>
+              </div>
+            </div>
+
+            <div id="tlScrollWrap" class="overflow-x-auto no-scrollbar rounded-xl bg-white/5 border border-white/5 relative select-none">
+              <canvas id="tlCanvas" height="58" class="block cursor-ew-resize"></canvas>
+            </div>
+          </div>
+
+          <!-- Hour + Minute Quick Jump + Clips Grid -->
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <select id="pbHourSelect" aria-label="Chọn giờ" class="px-3 py-1.5 rounded-xl bg-white/10 border border-slate-700 text-xs font-bold font-mono-num text-white focus:outline-none"></select>
+                <select id="pbMinuteSelect" aria-label="Chọn phút" class="px-3 py-1.5 rounded-xl bg-white/10 border border-slate-700 text-xs font-bold font-mono-num text-white focus:outline-none"></select>
+              </div>
+              <span id="pbHourClipCount" class="text-xs text-slate-400 font-medium">20 đoạn</span>
+            </div>
+
+            <div id="pbClipsGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- MULTI-CAM SYNCED PLAYBACK MODE -->
+        <div id="pbMultiModeBox" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 glass-card p-2.5 rounded-xl">
+            <div class="flex items-center gap-2">
+              <select id="mcHourSelect" aria-label="Giờ đa cam" class="px-3 py-1.5 rounded-xl bg-white/10 border border-slate-700 text-xs font-bold font-mono-num text-white"></select>
+              <select id="mcMinuteSelect" aria-label="Phút đa cam" class="px-3 py-1.5 rounded-xl bg-white/10 border border-slate-700 text-xs font-bold font-mono-num text-white"></select>
+            </div>
+            <button type="button" id="btnOpenMultiCamPicker" class="px-3 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-400/35 text-xs font-bold flex items-center gap-1">
+              <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+              <span id="lblMultiCamCount">Chọn cam (4)</span>
+            </button>
+          </div>
+
+          <div id="mcTilesGrid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+      </section>
+
+      <!-- ====== TAB 3: ACCOUNT, RBAC PERMISSIONS & SYSTEM SETTINGS ====== -->
+      <section id="tabAdmin" class="hidden p-3 sm:p-4 space-y-4">
+        <!-- Current Logged-in Profile Card -->
+        <div class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2">
+              <span class="text-base font-extrabold text-white" id="profileDisplayName">Quản trị viên</span>
+              <span id="profileRoleTag" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">admin</span>
+            </div>
+            <div id="profilePermSummary" class="text-xs text-slate-300">Quyền: Xem trực tiếp • Xem lại • Đa cam • Tải MP4</div>
+            <div id="profileAllowedCamBadges" class="flex flex-wrap gap-1 pt-1"></div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" id="btnOpenInstallGuideAdmin" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold flex items-center gap-1.5">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>
+              <span>Cài PWA ra màn hình</span>
+            </button>
+            <button type="button" id="btnOpenChangeOwnPw" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold flex items-center gap-1.5">
+              <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
+              <span>Đổi mật khẩu</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- ADMIN ONLY: RBAC USER & CAMERA MATRIX MANAGER -->
+        <div id="adminOnlyWrapper" class="space-y-4">
+          <div class="glass-card rounded-2xl p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-cyan-400"></i>
+                  <span>Quản lý Tài khoản & Phân quyền Camera</span>
+                </h2>
+                <p class="text-xs text-slate-400 mt-0.5">Chọn rõ từng tài khoản được phép xem trực tiếp hoặc xem lại đúng những camera nào</p>
+              </div>
+              <button type="button" id="btnCreateNewUser" class="px-3.5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-bold text-xs flex items-center gap-1.5 shadow">
+                <i data-lucide="user-plus" class="w-4 h-4"></i>
+                <span>Thêm tài khoản</span>
+              </button>
+            </div>
+
+            <div id="adminUsersList" class="space-y-2.5"></div>
+
+            <div class="pt-2 border-t border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <label class="inline-flex items-center gap-2 cursor-pointer text-slate-300">
+                <input type="checkbox" id="chkShowDemoAccountsLogin" class="rounded accent-cyan-400" checked />
+                <span>Hiện nút chọn nhanh tài khoản mẫu ở màn hình Đăng nhập</span>
+              </label>
+              <button type="button" id="btnExportEncryptedConfig" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 border border-slate-700 font-semibold flex items-center gap-1.5">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                <span>Sao chép JSON Phân quyền (đưa lên Worker/Server)</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- ADMIN ONLY: BACKEND GATEWAY & GOOGLE DRIVE / HA CONNECTION -->
+          <div class="glass-card rounded-2xl p-4 space-y-4">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
+                <i data-lucide="cloud-cog" class="w-4 h-4 text-emerald-400"></i>
+                <span>Kết nối Nguồn Camera & Backend Bảo mật (GitHub Pages)</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">Khi chạy trên GitHub Pages, nối vào Cloudflare Worker hoặc Docker HA để giấu kín 100% Token Google Drive & Home Assistant</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+              <div class="space-y-1.5">
+                <label for="cfgGatewayUrl" class="block text-xs font-semibold text-cyan-300">1. Địa chỉ Backend API Gateway (Khuyên dùng)</label>
+                <input id="cfgGatewayUrl" type="url" placeholder="https://drivecam-api.ten-ban.workers.dev" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="cfgNecBaseUrl" class="block text-xs font-semibold text-slate-300">2. Địa chỉ Bảng Camera NEC (Live 4G)</label>
+                <input id="cfgNecBaseUrl" type="url" value="https://camera.ha-duongnt.io.vn" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="cfgDriveFolder" class="block text-xs font-semibold text-slate-300">3. Link hoặc Folder ID thư mục Camera-NEC (Drive)</label>
+                <input id="cfgDriveFolder" type="text" placeholder="Dán link Google Drive folder Camera-NEC..." class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="cfgDriveApiKey" class="block text-xs font-semibold text-slate-300">4. Google Drive API Key / Bearer Token (Chế độ trực tiếp)</label>
+                <input id="cfgDriveApiKey" type="password" placeholder="AIzaSy... hoặc để trống nếu dùng Gateway" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="cfgHaBaseUrl" class="block text-xs font-semibold text-slate-300">5. Địa chỉ Home Assistant</label>
+                <input id="cfgHaBaseUrl" type="url" value="https://ha-duongnt.io.vn" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              </div>
+
+              <div class="space-y-1.5">
+                <label for="cfgRetentionDays" class="block text-xs font-semibold text-slate-300">6. Tự động dọn video cũ trên Google Drive</label>
+                <select id="cfgRetentionDays" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none">
+                  <option value="0">Không xóa (giữ mãi)</option>
+                  <option value="3">Xóa sau 3 ngày</option>
+                  <option value="7">Xóa sau 7 ngày</option>
+                  <option value="14">Xóa sau 14 ngày</option>
+                  <option value="30">Xóa sau 30 ngày</option>
+                  <option value="60">Xóa sau 60 ngày</option>
+                  <option value="90">Xóa sau 90 ngày</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnSaveSystemConfig" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5">
+                  <i data-lucide="save" class="w-4 h-4"></i>
+                  <span>Lưu cấu hình kết nối</span>
+                </button>
+                <button type="button" id="btnSyncUsersToGateway" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-xs flex items-center gap-1.5">
+                  <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+                  <span>Đồng bộ phân quyền lên Gateway</span>
+                </button>
+              </div>
+              <button type="button" id="btnClearClipCache" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Xóa bộ đệm video</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- BOTTOM TAB NAVIGATION -->
+    <nav class="fixed bottom-0 inset-x-0 z-30 bg-slate-950/90 backdrop-blur-lg border-t border-cyan-500/20 nav-safe-pb">
+      <div class="max-w-lg mx-auto grid grid-cols-3 px-2 pt-1.5">
+        <button type="button" data-nav-tab="live" class="nav-tab-btn flex flex-col items-center py-1 text-cyan-400 font-bold text-[11px] gap-0.5">
+          <i data-lucide="radio" class="w-5 h-5"></i>
+          <span>Trực tiếp</span>
+        </button>
+        <button type="button" data-nav-tab="playback" id="navBtnPlayback" class="nav-tab-btn flex flex-col items-center py-1 text-slate-400 font-semibold text-[11px] gap-0.5">
+          <i data-lucide="play-square" class="w-5 h-5"></i>
+          <span>Xem lại</span>
+        </button>
+        <button type="button" data-nav-tab="admin" class="nav-tab-btn flex flex-col items-center py-1 text-slate-400 font-semibold text-[11px] gap-0.5">
+          <i data-lucide="user-cog" class="w-5 h-5"></i>
+          <span id="navLblAdmin">Phân quyền</span>
+        </button>
+      </div>
+    </nav>
+  </div>
+
+  <!-- ================= USER PERMISSION EDITOR MODAL ================= -->
+  <div id="userEditorModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 overflow-y-auto">
+    <div class="w-full max-w-2xl glass-card rounded-3xl p-5 sm:p-6 my-auto max-h-[92dvh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="userModalTitle" class="text-base sm:text-lg font-extrabold text-white">Phân quyền tài khoản</h3>
+        <button type="button" id="btnCloseUserModal" class="p-1.5 rounded-full bg-white/10 hover:bg-white/20 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div>
+          <label for="editUserUsername" class="block text-xs font-semibold text-slate-300 mb-1">Tên đăng nhập</label>
+          <input id="editUserUsername" type="text" placeholder="vd: bao_ve" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+        </div>
+        <div>
+          <label for="editUserDisplayName" class="block text-xs font-semibold text-slate-300 mb-1">Tên hiển thị</label>
+          <input id="editUserDisplayName" type="text" placeholder="vd: Chú Bảy (Trông bò)" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+        </div>
+        <div>
+          <label for="editUserPassword" class="block text-xs font-semibold text-slate-300 mb-1">Mật khẩu mới</label>
+          <input id="editUserPassword" type="text" placeholder="Để trống nếu giữ nguyên" class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+        </div>
+      </div>
+
+      <!-- Role & Quick Presets -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-semibold text-slate-300">Vai trò:</span>
+          <select id="editUserRole" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-cyan-300">
+            <option value="viewer">Người xem (Giới hạn theo cam đã chọn)</option>
+            <option value="admin">Quản trị viên (Toàn quyền hệ thống)</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-preset="all" class="perm-preset-btn px-2.5 py-1 rounded-lg bg-cyan-500/20 text-cyan-300 text-[11px] font-bold">Chọn đủ 9 cam</button>
+          <button type="button" data-preset="family" class="perm-preset-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">Mẫu Gia đình</button>
+          <button type="button" data-preset="yard" class="perm-preset-btn px-2.5 py-1 rounded-lg bg-amber-500/20 text-amber-300 text-[11px] font-bold">Mẫu Sân & Chuồng bò</button>
+          <button type="button" data-preset="none" class="perm-preset-btn px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-[11px] font-semibold">Bỏ chọn hết</button>
+        </div>
+      </div>
+
+      <!-- 4 Feature Capabilities -->
+      <div class="p-3 rounded-2xl bg-slate-900/75 border border-slate-800 space-y-2">
+        <div class="text-xs font-bold text-slate-200">Quyền hạn tính năng</div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-white/5 cursor-pointer">
+            <input type="checkbox" id="permCanLive" class="accent-cyan-400" checked />
+            <span>Xem trực tiếp</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-white/5 cursor-pointer">
+            <input type="checkbox" id="permCanPlayback" class="accent-cyan-400" checked />
+            <span>Xem lại Drive</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-white/5 cursor-pointer">
+            <input type="checkbox" id="permCanMultiCam" class="accent-cyan-400" checked />
+            <span>Chế độ Đa cam</span>
+          </label>
+          <label class="flex items-center gap-2 p-2 rounded-xl bg-white/5 cursor-pointer">
+            <input type="checkbox" id="permCanDownload" class="accent-cyan-400" />
+            <span>Tải video MP4</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Live Camera Slots Checkboxes (9 NEC Slots) -->
+      <div class="p-3 rounded-2xl bg-slate-900/75 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-cyan-300">Camera được phép Xem Trực Tiếp (9 khung NEC)</span>
+          <span id="lblSelectedLiveCount" class="text-[11px] text-slate-400">9/9 đã chọn</span>
+        </div>
+        <div id="editLiveCamsGrid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+      </div>
+
+      <!-- Drive Playback Camera Folders Checkboxes (7 Drive Folders) -->
+      <div class="p-3 rounded-2xl bg-slate-900/75 border border-slate-800 space-y-2">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold text-emerald-300">Thư mục Camera được phép Xem Lại trên Google Drive</span>
+          <span id="lblSelectedDriveCount" class="text-[11px] text-slate-400">7/7 đã chọn</span>
+        </div>
+        <div id="editDriveCamsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2"></div>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button type="button" id="btnCancelUserModal" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Hủy</button>
+        <button type="button" id="btnSaveUserModal" class="px-5 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-xs font-extrabold text-slate-950 shadow">Lưu tài khoản & quyền</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= MULTI-CAM PICKER MODAL ================= -->
+  <div id="multiCamModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass-card rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-white">Chọn Camera xem cùng lúc</h3>
+        <button type="button" id="btnSelectAllMultiCam" class="text-xs font-bold text-cyan-300 hover:underline">Chọn tất cả</button>
+      </div>
+      <div id="multiCamChecklist" class="space-y-2 max-h-72 overflow-y-auto"></div>
+      <button type="button" id="btnCloseMultiCamModal" class="w-full py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-bold text-xs">Xong</button>
+    </div>
+  </div>
+
+  <!-- ================= FULLSCREEN ZOOM MODAL (LIVE & PLAYBACK) ================= -->
+  <div id="fullscreenModal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between">
+    <div class="flex items-center justify-between p-4 bg-gradient-to-b from-black/80 to-transparent z-10">
+      <div>
+        <div id="fsTitle" class="text-sm font-bold text-white">Cam Imou</div>
+        <div id="fsSubtitle" class="text-xs font-mono-num text-cyan-300">LIVE</div>
+      </div>
+      <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full">
+          <span class="text-[11px] text-slate-300">Zoom</span>
+          <input id="fsZoomSlider" type="range" min="1" max="4" step="0.25" value="1" class="w-20" />
+          <span id="fsZoomLabel" class="text-xs font-mono-num font-bold text-cyan-300">1×</span>
+        </div>
+        <button type="button" id="btnCloseFullscreen" class="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+
+    <div class="flex-1 flex items-center justify-center overflow-hidden relative">
+      <div id="fsStage" class="w-full max-w-5xl aspect-video transition-transform duration-150 origin-center flex items-center justify-center">
+        <canvas id="fsCanvas" class="w-full h-full block"></canvas>
+        <iframe id="fsIframe" title="Fullscreen Live Camera" class="hidden w-full h-full border-0 bg-black" allow="autoplay; fullscreen; picture-in-picture"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= CHANGE OWN PASSWORD / GATEWAY / PWA INSTALL MODAL ================= -->
+  <div id="utilityModal" class="hidden fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md glass-card rounded-3xl p-5 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="utilModalTitle" class="text-base font-extrabold text-white">Cài đặt</h3>
+        <button type="button" id="btnCloseUtilModal" class="p-1.5 rounded-full bg-white/10 text-slate-300">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="utilModalBody" class="text-xs text-slate-200 space-y-3"></div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED DRIVECAM CONSTANTS (Exact match to DriveCam Swift sources)
+    // =========================================================================
+    const NEC_LIVE_SLOTS = [
+      { id: 'imou', name: 'Cam Imou', path: '/panel/imou', driveKey: 'imou', crop: 'none', sceneHue: 195, zoneLabel: 'Cổng chính' },
+      { id: 'imou-san', name: 'Imou Sân', path: '/panel/imou-san', driveKey: 'imou_san', crop: 'none', sceneHue: 165, zoneLabel: 'Sân trước' },
+      { id: 'chuong-bo', name: 'Chuồng Bò', path: '/panel/chuong-bo', driveKey: 'chuong_bo', crop: 'none', sceneHue: 38, zoneLabel: 'Khu chăn nuôi' },
+      { id: 'nec-truoc', name: 'Nec Trước', path: '/panel/nec-truoc', driveKey: 'nec_truoc', crop: 'none', sceneHue: 215, zoneLabel: 'Hiên trước' },
+      { id: 'san-1', name: 'Sân Sau 1 (Trên)', path: '/panel/san-sau?crop=top', driveKey: 'san_sau', crop: 'top', sceneHue: 145, zoneLabel: 'Sân sau • Góc trên' },
+      { id: 'san-2', name: 'Sân Sau 2 (Giữa)', path: '/panel/san-sau?crop=middle', driveKey: 'san_sau', crop: 'middle', sceneHue: 152, zoneLabel: 'Sân sau • Góc giữa' },
+      { id: 'san-3', name: 'Sân Sau 3 (Dưới)', path: '/panel/san-sau?crop=bottom', driveKey: 'san_sau', crop: 'bottom', sceneHue: 160, zoneLabel: 'Sân sau • Góc dưới' },
+      { id: 'dahua-bep', name: 'Dahua Bếp', path: '/panel/dahua-bep', driveKey: 'dahua_bep', crop: 'none', sceneHue: 25, zoneLabel: 'Phòng bếp' },
+      { id: 'dahua-he', name: 'Dahua Hè', path: '/panel/dahua-he', driveKey: 'dahua_he', crop: 'none', sceneHue: 262, zoneLabel: 'Hành lang hè' }
+    ];
+
+    const DRIVE_CAMERAS = [
+      { id: 'imou', name: 'Imou', sceneHue: 195 },
+      { id: 'imou_san', name: 'Imou Sân', sceneHue: 165 },
+      { id: 'chuong_bo', name: 'Chuồng Bò', sceneHue: 38 },
+      { id: 'nec_truoc', name: 'NEC Trước', sceneHue: 215 },
+      { id: 'san_sau', name: 'Sân Sau', sceneHue: 150 },
+      { id: 'dahua_bep', name: 'Dahua Bếp', sceneHue: 25 },
+      { id: 'dahua_he', name: 'Dahua Hè', sceneHue: 262 }
+    ];
+
+    const STORAGE_KEY = 'drivecam_pwa_state_v2';
+
+    // Simple synchronous + WebCrypto SHA-256 helper so default accounts work synchronously on load
+    function simpleHash(str) {
+      let h1 = 0xdeadbeef ^ str.length;
+      let h2 = 0x41c6ce57 ^ str.length;
+      for (let i = 0, ch; i < str.length; i++) {
+        ch = str.charCodeAt(i);
+        h1 = Math.imul(h1 ^ ch, 2654435761);
+        h2 = Math.imul(h2 ^ ch, 1597334677);
+      }
+      h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+      h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+      return 'h_' + (h2 >>> 0).toString(16).padStart(8, '0') + (h1 >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function buildDefaultUsers() {
+      return [
+        {
+          username: 'admin',
+          displayName: 'Quản trị viên (Chủ nhà)',
+          role: 'admin',
+          pwHash: simpleHash('admin:' + 'admin123'),
+          allowedLiveSlots: NEC_LIVE_SLOTS.map(c => c.id),
+          allowedDriveCams: DRIVE_CAMERAS.map(c => c.id),
+          permissions: { canLive: true, canPlayback: true, canMultiCam: true, canDownload: true },
+          customCamOrder: []
+        },
+        {
+          username: 'giadinh',
+          displayName: 'Thành viên Gia đình',
+          role: 'viewer',
+          pwHash: simpleHash('giadinh:' + 'giadinh123'),
+          allowedLiveSlots: ['imou', 'imou-san', 'nec-truoc', 'san-1', 'san-2', 'dahua-he'],
+          allowedDriveCams: ['imou', 'imou_san', 'nec_truoc', 'san_sau', 'dahua_he'],
+          permissions: { canLive: true, canPlayback: true, canMultiCam: true, canDownload: true },
+          customCamOrder: []
+        },
+        {
+          username: 'nhanvien',
+          displayName: 'Nhân viên Sân & Chuồng bò',
+          role: 'viewer',
+          pwHash: simpleHash('nhanvien:' + 'nhanvien123'),
+          allowedLiveSlots: ['chuong-bo', 'imou-san', 'san-1'],
+          allowedDriveCams: ['chuong_bo', 'imou_san', 'san_sau'],
+          permissions: { canLive: true, canPlayback: false, canMultiCam: false, canDownload: false },
+          customCamOrder: []
+        }
+      ];
+    }
+
+    // Generate realistic 24h Drive clips index matching Camera-NEC/cam/YYYY-MM-DD/HH/MM-SS.mp4 (180s = 3-min clips)
+    function generateSimulatedDayClips(camId, dayStr) {
+      const clips = [];
+      let seed = 0;
+      const key = camId + '|' + dayStr;
+      for (let i = 0; i < key.length; i++) seed = (seed * 31 + key.charCodeAt(i)) >>> 0;
+
+      const now = new Date();
+      const todayIso = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-' + String(now.getDate()).padStart(2, '0');
+      const maxHour = (dayStr === todayIso) ? now.getHours() : 23;
+
+      for (let h = 0; h <= maxHour; h++) {
+        const maxMin = (dayStr === todayIso && h === maxHour) ? Math.max(3, now.getMinutes()) : 59;
+        for (let m = 0; m <= maxMin; m += 3) {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          // Small realistic 4% chance of brief network gap
+          if ((seed % 100) < 4) continue;
+          const sec = (seed % 5);
+          const dur = 178;
+          const id = 'clip_' + camId + '_' + dayStr + '_' + String(h).padStart(2, '0') + '_' + String(m).padStart(2, '0');
+          clips.push({
+            id: id,
+            fileName: String(m).padStart(2, '0') + '-' + String(sec).padStart(2, '0') + '.mp4',
+            cameraId: camId,
+            dayName: dayStr,
+            hour: h,
+            startMinute: m,
+            startSecond: sec,
+            durationSeconds: dur,
+            dayStartMinute: (h * 3600 + m * 60 + sec) / 60,
+            dayEndMinute: Math.min(1440, (h * 3600 + m * 60 + sec + dur) / 60),
+            clockLabel: String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0')
+          });
+        }
+      }
+      return clips;
+    }
+
+    function generateRecentDays() {
+      const base = new Date();
+      const days = [];
+      for (let i = 0; i < 18; i++) {
+        const d = new Date(base.getTime() - i * 86400000);
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        days.push({
+          id: 'day_' + y + '_' + m + '_' + day,
+          name: y + '-' + m + '-' + day,
+          ym: y + '-' + m,
+          shortLabel: day + '/' + m
+        });
+      }
+      return days;
+    }
+
+    // =========================================================================
+    // 2. APP STATE
+    // =========================================================================
+    const state = {
+      users: buildDefaultUsers(),
+      currentUser: null,
+      jwtToken: '',
+      showDemoQuickLogin: true,
+      activeTab: 'live',
+      liveSourceMode: 'hud', // 'hud' | 'nec' | 'gateway'
+      swapMode: false,
+      firstSwapIndex: null,
+      reloadNonce: 1,
+      unmutedLiveSlotId: null,
+
+      config: {
+        gatewayUrl: '',
+        necBaseUrl: 'https://camera.ha-duongnt.io.vn',
+        haBaseUrl: 'https://ha-duongnt.io.vn',
+        driveRootFolder: '',
+        driveApiKey: '',
+        retentionDays: 14
+      },
+
+      playback: {
+        days: generateRecentDays(),
+        selectedCamId: 'imou',
+        selectedMonth: '',
+        selectedDayName: '',
+        selectedHour: 16,
+        clips: [],
+        currentClipIndex: 0,
+        currentOffsetSec: 0,
+        isPlaying: true,
+        isMuted: true,
+        playbackRate: 1,
+        timelineZoom: 2,
+        isDraggingTimeline: false,
+        dragDayMinute: 0,
+        isMultiCam: false,
+        multiCamIds: ['imou', 'imou_san', 'chuong_bo', 'san_sau'],
+        multiCamMinute: 12,
+        multiCamAudioId: null
+      },
+
+      fullscreen: {
+        open: false,
+        type: 'live', // 'live' | 'playback'
+        slotId: null,
+        zoom: 1
+      },
+
+      editingUsernameOrig: null
+    };
+
+    function loadPersistedState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed.users) && parsed.users.length > 0) {
+          state.users = parsed.users;
+        }
+        if (parsed.config) {
+          state.config = Object.assign({}, state.config, parsed.config);
+        }
+        if (typeof parsed.showDemoQuickLogin === 'boolean') {
+          state.showDemoQuickLogin = parsed.showDemoQuickLogin;
+        }
+        if (parsed.liveSourceMode) {
+          state.liveSourceMode = parsed.liveSourceMode;
+        }
+        if (parsed.savedSessionUser) {
+          const found = state.users.find(u => u.username === parsed.savedSessionUser);
+          if (found) {
+            state.currentUser = found;
+            state.jwtToken = parsed.jwtToken || '';
+          }
+        }
+      } catch (e) {
+        // Ignore storage read blocks in private iframe
+      }
+    }
+
+    function savePersistedState() {
+      try {
+        const payload = {
+          users: state.users,
+          config: state.config,
+          showDemoQuickLogin: state.showDemoQuickLogin,
+          liveSourceMode: state.liveSourceMode,
+          savedSessionUser: state.currentUser ? state.currentUser.username : '',
+          jwtToken: state.jwtToken
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        // Ignore storage write blocks
+      }
+    }
+
+    // =========================================================================
+    // 3. UI HELPERS & TOAST
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, tone) {
+      const container = document.getElementById('toastContainer');
+      const textEl = document.getElementById('toastText');
+      const dotEl = document.getElementById('toastDot');
+      textEl.textContent = msg;
+      dotEl.className = 'w-2 h-2 rounded-full ' + (tone === 'warn' ? 'bg-amber-400' : tone === 'err' ? 'bg-rose-400' : 'bg-cyan-400');
+      container.classList.remove('opacity-0', '-translate-y-2');
+      container.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        container.classList.add('opacity-0', '-translate-y-2');
+        container.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    function formatClockMMSS(sec) {
+      const s = Math.max(0, Math.floor(sec || 0));
+      return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+    }
+
+    function formatDayMinuteHHMMSS(dayMin) {
+      const clamped = Math.max(0, Math.min(1439.98, dayMin || 0));
+      const totalSec = Math.floor(clamped * 60);
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    // =========================================================================
+    // 4. RBAC PERMISSION FILTERING HELPERS
+    // =========================================================================
+    function getPermittedLiveSlots(user) {
+      if (!user || !user.permissions.canLive) return [];
+      const allowedSet = new Set(user.role === 'admin' ? NEC_LIVE_SLOTS.map(s => s.id) : (user.allowedLiveSlots || []));
+      const base = NEC_LIVE_SLOTS.filter(s => allowedSet.has(s.id));
+      const savedOrder = user.customCamOrder || [];
+      if (!savedOrder.length) return base;
+      const map = new Map(base.map(item => [item.id, item]));
+      const ordered = [];
+      savedOrder.forEach(id => {
+        if (map.has(id)) {
+          ordered.push(map.get(id));
+          map.delete(id);
+        }
+      });
+      map.forEach(item => ordered.push(item));
+      return ordered;
+    }
+
+    function getPermittedDriveCams(user) {
+      if (!user || !user.permissions.canPlayback) return [];
+      const allowedSet = new Set(user.role === 'admin' ? DRIVE_CAMERAS.map(c => c.id) : (user.allowedDriveCams || []));
+      return DRIVE_CAMERAS.filter(c => allowedSet.has(c.id));
+    }
+
+    // =========================================================================
+    // 5. AUTHENTICATION FLOW (LOCAL RBAC + CLOUDFLARE WORKER / DOCKER GATEWAY)
+    // =========================================================================
+    async function performLogin(usernameRaw, passwordRaw) {
+      const username = (usernameRaw || '').trim().toLowerCase();
+      const password = (passwordRaw || '').trim();
+      const errBox = document.getElementById('loginErrorBox');
+      errBox.classList.add('hidden');
+
+      if (!username || !password) {
+        errBox.textContent = 'Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      // If Backend Gateway URL is configured, try authenticating with server JWT first
+      const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
+      if (gw) {
+        try {
+          const resp = await fetch(gw + '/api/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password })
+          });
+          const data = await resp.json();
+          if (!resp.ok) {
+            errBox.textContent = data.error || 'Sai tài khoản hoặc mật khẩu từ Server Gateway.';
+            errBox.classList.remove('hidden');
+            return;
+          }
+          state.jwtToken = data.token || '';
+          state.currentUser = data.user;
+          savePersistedState();
+          enterAppAfterLogin();
+          showToast('Đã đăng nhập qua Server Bảo mật: ' + state.currentUser.displayName);
+          return;
+        } catch (err) {
+          errBox.textContent = 'Không kết nối được Server Gateway (' + gw + '). Kiểm tra lại địa chỉ hoặc xóa địa chỉ Gateway để chạy độc lập.';
+          errBox.classList.remove('hidden');
+          return;
+        }
+      }
+
+      // Local Web PWA RBAC verification
+      const found = state.users.find(u => u.username.toLowerCase() === username);
+      const hashCandidate = simpleHash(username + ':' + password);
+      if (!found || found.pwHash !== hashCandidate) {
+        errBox.textContent = 'Tên đăng nhập hoặc mật khẩu không đúng.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      state.currentUser = found;
+      state.jwtToken = '';
+      savePersistedState();
+      enterAppAfterLogin();
+      showToast('Xin chào ' + found.displayName + '!');
+    }
+
+    function logoutCurrentUser() {
+      state.currentUser = null;
+      state.jwtToken = '';
+      state.swapMode = false;
+      state.firstSwapIndex = null;
+      savePersistedState();
+      renderAuthVisibility();
+      showToast('Đã đăng xuất tài khoản');
+    }
+
+    function renderAuthVisibility() {
+      const loginScreen = document.getElementById('loginScreen');
+      const appShell = document.getElementById('appShell');
+      const demoBox = document.getElementById('demoQuickAccountsBox');
+      const badgeText = document.getElementById('loginModeBadgeText');
+
+      const gw = (state.config.gatewayUrl || '').trim();
+      badgeText.textContent = gw ? ('Đã nối Gateway: ' + gw.replace(/^https?:\/\//, '')) : 'Chế độ Web PWA (Phân quyền theo tài khoản)';
+      demoBox.classList.toggle('hidden', !state.showDemoQuickLogin || Boolean(gw));
+
+      if (!state.currentUser) {
+        loginScreen.classList.remove('hidden');
+        appShell.classList.add('hidden');
+        refreshIcons();
+        return;
+      }
+
+      loginScreen.classList.add('hidden');
+      appShell.classList.remove('hidden');
+
+      // Validate active tab against user permissions
+      const u = state.currentUser;
+      const canPb = u.permissions.canPlayback && getPermittedDriveCams(u).length > 0;
+      if (state.activeTab === 'playback' && !canPb) {
+        state.activeTab = 'live';
+      }
+
+      initPlaybackForPermittedUser();
+      renderHeaderAndNav();
+      switchTab(state.activeTab);
+    }
+
+    function enterAppAfterLogin() {
+      state.activeTab = state.currentUser.permissions.canLive ? 'live' : (state.currentUser.permissions.canPlayback ? 'playback' : 'admin');
+      renderAuthVisibility();
+    }
+
+    // =========================================================================
+    // 6. HEADER & BOTTOM NAVIGATION
+    // =========================================================================
+    function renderHeaderAndNav() {
+      const u = state.currentUser;
+      if (!u) return;
+      const liveSlots = getPermittedLiveSlots(u);
+      const driveCams = getPermittedDriveCams(u);
+
+      document.getElementById('headerRoleBadge').textContent = u.role === 'admin' ? 'QUẢN TRỊ' : 'NGƯỜI XEM';
+      document.getElementById('headerRoleBadge').className = 'px-2 py-0.5 rounded-full text-[10px] font-bold border ' +
+        (u.role === 'admin' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-400/35' : 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35');
+      document.getElementById('headerUserSubtitle').textContent =
+        u.displayName + ' (@' + u.username + ') • ' + liveSlots.length + ' cam trực tiếp';
+
+      document.getElementById('navLblAdmin').textContent = u.role === 'admin' ? 'Phân quyền' : 'Tài khoản';
+
+      const canPb = u.permissions.canPlayback && driveCams.length > 0;
+      const navBtnPb = document.getElementById('navBtnPlayback');
+      navBtnPb.classList.toggle('opacity-40', !canPb);
+    }
+
+    function switchTab(tabName) {
+      const u = state.currentUser;
+      if (!u) return;
+
+      if (tabName === 'playback') {
+        const canPb = u.permissions.canPlayback && getPermittedDriveCams(u).length > 0;
+        if (!canPb) {
+          showToast('Tài khoản "' + u.username + '" không được cấp quyền Xem lại Google Drive', 'warn');
+          return;
+        }
+      }
+
+      state.activeTab = tabName;
+      document.getElementById('tabLive').classList.toggle('hidden', tabName !== 'live');
+      document.getElementById('tabPlayback').classList.toggle('hidden', tabName !== 'playback');
+      document.getElementById('tabAdmin').classList.toggle('hidden', tabName !== 'admin');
+
+      // Header contextual buttons
+      const liveSlots = getPermittedLiveSlots(u);
+      document.getElementById('btnLiveSwapToggle').classList.toggle('hidden', tabName !== 'live' || liveSlots.length < 2);
+
+      const driveCams = getPermittedDriveCams(u);
+      const showMultiBtn = tabName === 'playback' && u.permissions.canMultiCam && driveCams.length > 1;
+      document.getElementById('btnPlaybackMultiToggle').classList.toggle('hidden', !showMultiBtn);
+
+      const titles = { live: 'Camera NEC', playback: 'Xem lại DriveCam', admin: u.role === 'admin' ? 'Phân quyền & Hệ thống' : 'Tài khoản của tôi' };
+      document.getElementById('headerTitle').textContent = titles[tabName] || 'DriveCam';
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-nav-tab') === tabName;
+        btn.className = 'nav-tab-btn flex flex-col items-center py-1 text-[11px] gap-0.5 transition ' +
+          (active ? 'text-cyan-400 font-bold' : 'text-slate-400 font-semibold hover:text-slate-200');
+      });
+
+      if (tabName === 'live') renderLiveView();
+      if (tabName === 'playback') renderPlaybackView();
+      if (tabName === 'admin') renderAdminView();
+      refreshIcons();
+    }
+
+    // =========================================================================
+    // 7. TAB 1: LIVE VIEW (NEC 2 FEATURED + 2-COL GRID + SWAP ORDER + CROP)
+    // =========================================================================
+    const liveCanvases = new Map();
+
+    function buildLiveExternalUrl(slot) {
+      const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
+      if (state.liveSourceMode === 'gateway' && gw) {
+        const sep = slot.path.includes('?') ? '&' : '?';
+        return gw + '/api/live/' + encodeURIComponent(slot.id) + sep + 'token=' + encodeURIComponent(state.jwtToken) + '&n=' + state.reloadNonce;
+      }
+      const base = (state.config.necBaseUrl || 'https://camera.ha-duongnt.io.vn').trim().replace(/\/+$/, '');
+      const sep = slot.path.includes('?') ? '&' : '?';
+      return base + slot.path + sep + 'mobile=1&v=6.11.25&n=' + state.reloadNonce;
+    }
+
+    function renderLiveView() {
+      const u = state.currentUser;
+      if (!u) return;
+
+      document.getElementById('liveSourceModeSelect').value = state.liveSourceMode;
+      const slots = getPermittedLiveSlots(u);
+      document.getElementById('liveCountPillText').textContent = 'Trực tiếp 4G / Wi-Fi (' + slots.length + ' cam)';
+
+      const hasCustomOrder = Array.isArray(u.customCamOrder) && u.customCamOrder.length > 0;
+      document.getElementById('btnResetCamOrder').classList.toggle('hidden', !hasCustomOrder);
+
+      const lblSwap = document.getElementById('lblLiveSwap');
+      lblSwap.textContent = state.swapMode ? 'Xong' : 'Đổi vị trí';
+      const swapBanner = document.getElementById('swapBanner');
+      if (state.swapMode && slots.length > 1) {
+        swapBanner.classList.remove('hidden');
+        swapBanner.textContent = state.firstSwapIndex === null
+          ? 'Chạm vào camera thứ 1 cần đổi vị trí'
+          : ('Đang chọn: ' + slots[state.firstSwapIndex].name + ' — chạm camera thứ 2 để hoán đổi');
+      } else {
+        swapBanner.classList.add('hidden');
+      }
+
+      const noPerm = document.getElementById('noLivePermBox');
+      const featuredEl = document.getElementById('liveFeaturedContainer');
+      const gridEl = document.getElementById('liveGridContainer');
+      liveCanvases.clear();
+      featuredEl.innerHTML = '';
+      gridEl.innerHTML = '';
+
+      if (slots.length === 0) {
+        noPerm.classList.remove('hidden');
+        return;
+      }
+      noPerm.classList.add('hidden');
+
+      slots.forEach((slot, idx) => {
+        const isFeatured = idx < 2;
+        const card = createLiveSlotCard(slot, idx, isFeatured);
+        if (isFeatured) featuredEl.appendChild(card);
+        else gridEl.appendChild(card);
+      });
+
+      refreshIcons();
+    }
+
+    function createLiveSlotCard(slot, idx, isFeatured) {
+      const isSelectedSwap = state.swapMode && state.firstSwapIndex === idx;
+      const isAudioOn = state.unmutedLiveSlotId === slot.id;
+
+      const wrap = document.createElement('div');
+      wrap.className = 'relative aspect-video bg-black overflow-hidden transition select-none ' +
+        (isFeatured ? 'rounded-2xl cam-border-featured' : 'rounded-xl cam-border-grid') +
+        (isSelectedSwap ? ' cam-border-swap' : '');
+
+      if (state.liveSourceMode === 'hud') {
+        const cvs = document.createElement('canvas');
+        cvs.width = isFeatured ? 640 : 420;
+        cvs.height = isFeatured ? 360 : 236;
+        cvs.className = 'w-full h-full block';
+        wrap.appendChild(cvs);
+        liveCanvases.set(slot.id, { canvas: cvs, slot: slot, featured: isFeatured });
+      } else {
+        const iframe = document.createElement('iframe');
+        iframe.src = buildLiveExternalUrl(slot);
+        iframe.title = slot.name;
+        iframe.className = 'w-full h-full border-0 bg-black ' + (state.swapMode ? 'pointer-events-none' : '');
+        iframe.setAttribute('allow', 'autoplay; fullscreen; picture-in-picture');
+        wrap.appendChild(iframe);
+      }
+
+      // Top overlay label + controls
+      const topBar = document.createElement('div');
+      topBar.className = 'absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none';
+      topBar.innerHTML = `
+        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/70 border border-white/10">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+          <span class="text-[11px] font-bold text-white truncate max-w-[130px] sm:max-w-[200px]">${slot.name}</span>
+        </div>
+        <div class="flex items-center gap-1 pointer-events-auto">
+          <button type="button" data-live-mute="${slot.id}" class="p-1.5 rounded-full bg-black/65 hover:bg-black text-white border border-white/10" title="Âm thanh">
+            <i data-lucide="${isAudioOn ? 'volume-2' : 'volume-x'}" class="w-3 h-3 ${isAudioOn ? 'text-cyan-300' : 'text-slate-300'}"></i>
+          </button>
+          <button type="button" data-live-fs="${slot.id}" class="p-1.5 rounded-full bg-black/65 hover:bg-black text-white border border-white/10" title="Phóng to">
+            <i data-lucide="maximize-2" class="w-3 h-3"></i>
+          </button>
+        </div>
+      `;
+      wrap.appendChild(topBar);
+
+      // Swap Mode Interactive Overlay
+      if (state.swapMode) {
+        const overlay = document.createElement('button');
+        overlay.type = 'button';
+        overlay.setAttribute('data-swap-idx', String(idx));
+        overlay.className = 'absolute inset-0 w-full h-full flex flex-col items-center justify-center gap-1.5 transition ' +
+          (isSelectedSwap ? 'bg-black/60' : 'bg-black/35 hover:bg-black/50');
+        overlay.innerHTML = `
+          <div class="w-9 h-9 rounded-full flex items-center justify-center ${isSelectedSwap ? 'bg-yellow-400 text-slate-950' : 'bg-cyan-500/80 text-slate-950'} font-extrabold text-xs shadow">
+            #${idx + 1}
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-black/75 text-white text-xs font-bold">${slot.name}</span>
+        `;
+        wrap.appendChild(overlay);
+      }
+
+      return wrap;
+    }
+
+    function handleSwapTap(index) {
+      const u = state.currentUser;
+      if (!u) return;
+      const slots = getPermittedLiveSlots(u);
+      if (state.firstSwapIndex === null) {
+        state.firstSwapIndex = index;
+      } else {
+        if (state.firstSwapIndex !== index && slots[state.firstSwapIndex] && slots[index]) {
+          const order = slots.map(s => s.id);
+          const tmp = order[state.firstSwapIndex];
+          order[state.firstSwapIndex] = order[index];
+          order[index] = tmp;
+          u.customCamOrder = order;
+          savePersistedState();
+          showToast('Đã đổi vị trí camera cho tài khoản ' + u.username);
+        }
+        state.firstSwapIndex = null;
+      }
+      renderLiveView();
+    }
+
+    // =========================================================================
+    // 8. TAB 2: PLAYBACK ENGINE + 24H CANVAS TIMELINE + MULTI-CAM SYNC
+    // =========================================================================
+    const multiCamCanvases = new Map();
+
+    function initPlaybackForPermittedUser() {
+      const u = state.currentUser;
+      const cams = getPermittedDriveCams(u);
+      if (!cams.length) return;
+
+      if (!cams.some(c => c.id === state.playback.selectedCamId)) {
+        state.playback.selectedCamId = cams[0].id;
+      }
+      // Filter multi-cam selection strictly to permitted cameras
+      const allowedIds = new Set(cams.map(c => c.id));
+      state.playback.multiCamIds = state.playback.multiCamIds.filter(id => allowedIds.has(id));
+      if (state.playback.multiCamIds.length === 0) {
+        state.playback.multiCamIds = cams.slice(0, Math.min(4, cams.length)).map(c => c.id);
+      }
+
+      if (!state.playback.selectedDayName && state.playback.days.length > 0) {
+        state.playback.selectedDayName = state.playback.days[0].name;
+        state.playback.selectedMonth = state.playback.days[0].ym;
+      }
+      loadClipsForCurrentSelection();
+    }
+
+    function extractDriveFolderId(input) {
+      const trimmed = (input || '').trim();
+      if (!trimmed) return '';
+      const mFolder = trimmed.match(/\/folders\/([a-zA-Z0-9_-]+)/);
+      if (mFolder) return mFolder[1];
+      const mId = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (mId) return mId[1];
+      return trimmed;
+    }
+
+    async function queryGoogleDriveFiles(q) {
+      const cred = (state.config.driveApiKey || '').trim();
+      if (!cred) throw new Error('Missing Drive credential');
+      const isApiKey = cred.startsWith('AIza');
+      const url = new URL('https://www.googleapis.com/drive/v3/files');
+      url.searchParams.set('q', q);
+      url.searchParams.set('fields', 'files(id,name,mimeType,size)');
+      url.searchParams.set('pageSize', '1000');
+      url.searchParams.set('supportsAllDrives', 'true');
+      url.searchParams.set('includeItemsFromAllDrives', 'true');
+      const headers = {};
+      if (isApiKey) url.searchParams.set('key', cred);
+      else headers['Authorization'] = 'Bearer ' + cred;
+      const resp = await fetch(url.toString(), { headers });
+      if (!resp.ok) throw new Error('Drive HTTP ' + resp.status);
+      const data = await resp.json();
+      return data.files || [];
+    }
+
+    function parseHourClipsFromDriveItems(items, camId, dayStr, hour) {
+      const entries = items.map(item => {
+        const base = item.name.replace(/\.[^.]+$/, '').trim();
+        const m = base.match(/(\d{1,2})\s*[-–_]\s*(\d{1,2})/);
+        const min = m ? Math.min(59, Math.max(0, parseInt(m[1], 10))) : 0;
+        const sec = m ? Math.min(59, Math.max(0, parseInt(m[2], 10))) : 0;
+        return { item, min, sec };
+      }).sort((a, b) => (a.min - b.min) || (a.sec - b.sec));
+
+      const cred = (state.config.driveApiKey || '').trim();
+      const isApiKey = cred.startsWith('AIza');
+      return entries.map((e, idx) => {
+        let dur = 180;
+        if (idx + 1 < entries.length) {
+          const gap = (entries[idx + 1].min * 60 + entries[idx + 1].sec) - (e.min * 60 + e.sec);
+          if (gap >= 15 && gap <= 360) dur = gap;
+        }
+        const mediaUrl = isApiKey
+          ? ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(e.item.id) + '?alt=media&supportsAllDrives=true&key=' + encodeURIComponent(cred))
+          : '';
+        return {
+          id: e.item.id,
+          fileName: e.item.name,
+          cameraId: camId,
+          dayName: dayStr,
+          hour: hour,
+          startMinute: e.min,
+          startSecond: e.sec,
+          durationSeconds: dur,
+          dayStartMinute: (hour * 3600 + e.min * 60 + e.sec) / 60,
+          dayEndMinute: Math.min(1440, (hour * 3600 + e.min * 60 + e.sec + dur) / 60),
+          clockLabel: String(hour).padStart(2, '0') + ':' + String(e.min).padStart(2, '0') + ':' + String(e.sec).padStart(2, '0'),
+          streamUrl: mediaUrl
+        };
+      });
+    }
+
+    async function loadClipsForCurrentSelection() {
+      const camId = state.playback.selectedCamId;
+      const dayStr = state.playback.selectedDayName;
+      if (!camId || !dayStr) return;
+
+      // 1. Secure Server Gateway Mode (Cloudflare Worker / Docker HA Backend)
+      const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
+      if (gw && state.jwtToken) {
+        try {
+          document.getElementById('pbSpinner').classList.remove('hidden');
+          const resp = await fetch(gw + '/api/drive/clips?camera=' + encodeURIComponent(camId) + '&day=' + encodeURIComponent(dayStr), {
+            headers: { 'Authorization': 'Bearer ' + state.jwtToken }
+          });
+          document.getElementById('pbSpinner').classList.add('hidden');
+          if (resp.ok) {
+            const data = await resp.json();
+            if (Array.isArray(data.days) && data.days.length > 0) {
+              state.playback.days = data.days;
+            }
+            if (Array.isArray(data.clips) && data.clips.length > 0) {
+              state.playback.clips = data.clips;
+              state.playback.currentClipIndex = data.clips.length - 1;
+              state.playback.currentOffsetSec = 0;
+              state.playback.selectedHour = state.playback.clips[state.playback.currentClipIndex].hour;
+              document.getElementById('pbSourceBadge').textContent = 'Gateway JWT';
+              return;
+            }
+          }
+        } catch (e) {
+          document.getElementById('pbSpinner').classList.add('hidden');
+        }
+      }
+
+      // 2. Direct Google Drive API v3 Mode (GitHub Pages Standalone with API Key)
+      const rootFolderId = extractDriveFolderId(state.config.driveRootFolder);
+      const driveCred = (state.config.driveApiKey || '').trim();
+      if (rootFolderId && driveCred) {
+        try {
+          document.getElementById('pbSpinner').classList.remove('hidden');
+          const camFolders = await queryGoogleDriveFiles("'" + rootFolderId + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
+          const matchedCam = camFolders.find(f => f.name.toLowerCase() === camId.toLowerCase());
+          if (matchedCam) {
+            const dayFolders = await queryGoogleDriveFiles("'" + matchedCam.id + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
+            if (dayFolders.length > 0) {
+              dayFolders.sort((a, b) => b.name.localeCompare(a.name));
+              state.playback.days = dayFolders.map(df => {
+                const parts = df.name.split('-');
+                const ym = parts.length >= 2 ? (parts[0] + '-' + parts[1]) : 'Khác';
+                const shortLbl = parts.length === 3 ? (parts[2] + '/' + parts[1]) : df.name;
+                return { id: df.id, name: df.name, ym: ym, shortLabel: shortLbl };
+              });
+              const targetDay = dayFolders.find(d => d.name === dayStr) || dayFolders[0];
+              state.playback.selectedDayName = targetDay.name;
+              state.playback.selectedMonth = state.playback.days.find(x => x.name === targetDay.name)?.ym || state.playback.selectedMonth;
+              const hourFolders = await queryGoogleDriveFiles("'" + targetDay.id + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
+              const parsedHours = hourFolders
+                .map(hf => ({ folder: hf, h: parseInt(hf.name, 10) }))
+                .filter(x => !isNaN(x.h) && x.h >= 0 && x.h <= 23)
+                .sort((a, b) => a.h - b.h);
+              let allClips = [];
+              for (const ph of parsedHours) {
+                const vFiles = await queryGoogleDriveFiles("'" + ph.folder.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
+                allClips = allClips.concat(parseHourClipsFromDriveItems(vFiles, camId, targetDay.name, ph.h));
+              }
+              document.getElementById('pbSpinner').classList.add('hidden');
+              if (allClips.length > 0) {
+                state.playback.clips = allClips;
+                state.playback.currentClipIndex = allClips.length - 1;
+                state.playback.currentOffsetSec = 0;
+                state.playback.selectedHour = allClips[allClips.length - 1].hour;
+                document.getElementById('pbSourceBadge').textContent = 'Google Drive';
+                return;
+              }
+            }
+          }
+          document.getElementById('pbSpinner').classList.add('hidden');
+        } catch (e) {
+          document.getElementById('pbSpinner').classList.add('hidden');
+        }
+      }
+
+      // 3. Default Instant Simulation / Preview Index
+      document.getElementById('pbSourceBadge').textContent = 'Đệm 0ms';
+      const clips = generateSimulatedDayClips(camId, dayStr);
+      state.playback.clips = clips;
+      if (clips.length > 0) {
+        state.playback.currentClipIndex = clips.length - 1;
+        state.playback.currentOffsetSec = 0;
+        state.playback.selectedHour = clips[clips.length - 1].hour;
+      }
+    }
+
+    function renderPlaybackView() {
+      const u = state.currentUser;
+      if (!u) return;
+      const cams = getPermittedDriveCams(u);
+      if (!cams.length) return;
+
+      // 1. Camera Select (Only permitted Drive folders!)
+      const camSel = document.getElementById('pbCameraSelect');
+      camSel.innerHTML = cams.map(c =>
+        `<option value="${c.id}" ${c.id === state.playback.selectedCamId ? 'selected' : ''}>${c.name}</option>`
+      ).join('');
+
+      // 2. Month Select
+      const months = Array.from(new Set(state.playback.days.map(d => d.ym)));
+      if (!months.includes(state.playback.selectedMonth)) state.playback.selectedMonth = months[0] || '';
+      const monthSel = document.getElementById('pbMonthSelect');
+      monthSel.innerHTML = months.map(ym => {
+        const parts = ym.split('-');
+        const label = parts.length === 2 ? ('T' + parts[1] + '/' + parts[0].slice(2)) : ym;
+        return `<option value="${ym}" ${ym === state.playback.selectedMonth ? 'selected' : ''}>${label}</option>`;
+      }).join('');
+
+      // 3. Day Select
+      const daysInMonth = state.playback.days.filter(d => d.ym === state.playback.selectedMonth);
+      if (!daysInMonth.some(d => d.name === state.playback.selectedDayName) && daysInMonth[0]) {
+        state.playback.selectedDayName = daysInMonth[0].name;
+        loadClipsForCurrentSelection();
+      }
+      const daySel = document.getElementById('pbDaySelect');
+      daySel.innerHTML = daysInMonth.map(d =>
+        `<option value="${d.name}" ${d.name === state.playback.selectedDayName ? 'selected' : ''}>${d.shortLabel}</option>`
+      ).join('');
+
+      // Permission check on Download & Multi-cam
+      document.getElementById('btnPbDownload').classList.toggle('hidden', !u.permissions.canDownload);
+      if (!u.permissions.canMultiCam) state.playback.isMultiCam = false;
+
+      document.getElementById('lblPlaybackMulti').textContent = state.playback.isMultiCam ? '1 Cam' : 'Đa cam';
+      document.getElementById('pbSingleModeBox').classList.toggle('hidden', state.playback.isMultiCam);
+      document.getElementById('pbMultiModeBox').classList.toggle('hidden', !state.playback.isMultiCam);
+
+      if (state.playback.isMultiCam) {
+        renderMultiCamPlayback();
+      } else {
+        renderSinglePlaybackControls();
+        drawTimeline24h(true);
+      }
+    }
+
+    function getCurrentPlaybackClip() {
+      return state.playback.clips[state.playback.currentClipIndex] || null;
+    }
+
+    function getCurrentDayMinute() {
+      const clip = getCurrentPlaybackClip();
+      if (!clip) return state.playback.selectedHour * 60;
+      return clip.dayStartMinute + (state.playback.currentOffsetSec / 60);
+    }
+
+    function renderSinglePlaybackControls() {
+      const clip = getCurrentPlaybackClip();
+      const dur = clip ? clip.durationSeconds : 180;
+      const slider = document.getElementById('pbClipSlider');
+      slider.max = String(dur);
+      slider.value = String(Math.min(dur, state.playback.currentOffsetSec));
+
+      document.getElementById('pbCurrentSecLabel').textContent = formatClockMMSS(state.playback.currentOffsetSec);
+      document.getElementById('pbDurationSecLabel').textContent = formatClockMMSS(dur);
+
+      const curDayMin = getCurrentDayMinute();
+      const clockStr = formatDayMinuteHHMMSS(curDayMin);
+      document.getElementById('pbClockOverlay').textContent = clockStr;
+      document.getElementById('tlDayClockText').textContent = clockStr;
+
+      // Play/Pause & Mute buttons
+      const playBtn = document.getElementById('btnPbPlayPause');
+      playBtn.innerHTML = `<i data-lucide="${state.playback.isPlaying ? 'pause' : 'play'}" class="w-5 h-5"></i>`;
+      const muteBtn = document.getElementById('btnPbMute');
+      muteBtn.innerHTML = `<i data-lucide="${state.playback.isMuted ? 'volume-x' : 'volume-2'}" class="w-4 h-4 ${state.playback.isMuted ? 'text-slate-400' : 'text-cyan-300'}"></i>`;
+
+      // Zoom buttons state
+      document.querySelectorAll('.tl-zoom-btn').forEach(btn => {
+        const z = Number(btn.getAttribute('data-tl-zoom'));
+        btn.className = 'tl-zoom-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold transition ' +
+          (z === state.playback.timelineZoom ? 'bg-cyan-400 text-slate-950' : 'bg-white/10 text-white hover:bg-white/20');
+      });
+
+      // Available hours dropdown
+      const availHours = Array.from(new Set(state.playback.clips.map(c => c.hour))).sort((a, b) => a - b);
+      if (availHours.length && !availHours.includes(state.playback.selectedHour)) {
+        state.playback.selectedHour = availHours[availHours.length - 1];
+      }
+      const hourSel = document.getElementById('pbHourSelect');
+      hourSel.innerHTML = availHours.map(h =>
+        `<option value="${h}" ${h === state.playback.selectedHour ? 'selected' : ''}>${String(h).padStart(2, '0')} giờ</option>`
+      ).join('');
+
+      const curMinute = clip ? clip.startMinute : 0;
+      const minSel = document.getElementById('pbMinuteSelect');
+      let minHtml = '';
+      for (let m = 0; m < 60; m++) {
+        minHtml += `<option value="${m}" ${m === curMinute ? 'selected' : ''}>Phút ${String(m).padStart(2, '0')}</option>`;
+      }
+      minSel.innerHTML = minHtml;
+
+      const hourClips = state.playback.clips.filter(c => c.hour === state.playback.selectedHour);
+      document.getElementById('pbHourClipCount').textContent = hourClips.length + ' đoạn';
+
+      const grid = document.getElementById('pbClipsGrid');
+      grid.innerHTML = hourClips.map(c => {
+        const active = clip && clip.id === c.id;
+        return `
+          <button type="button" data-clip-id="${c.id}" class="px-2 py-2.5 rounded-xl border text-xs font-mono-num font-bold flex items-center justify-center gap-1.5 transition ${
+            active ? 'bg-cyan-500/25 border-cyan-400 text-white shadow' : 'bg-white/5 border-transparent hover:bg-white/10 text-slate-200'
+          }">
+            <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-cyan-400' : 'bg-slate-500'}"></span>
+            <span>${c.clockLabel}</span>
+          </button>
+        `;
+      }).join('');
+
+      // If connected to real Gateway stream URL, load HTML5 video
+      syncRealVideoIfConfigured(clip);
+      refreshIcons();
+    }
+
+    function syncRealVideoIfConfigured(clip) {
+      const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
+      const vidA = document.getElementById('pbRealVideoA');
+      const simCvs = document.getElementById('pbSimCanvas');
+      if (clip && clip.streamUrl) {
+        simCvs.classList.add('hidden');
+        vidA.classList.remove('hidden');
+        const fullUrl = clip.streamUrl.startsWith('http') ? clip.streamUrl : (gw + clip.streamUrl);
+        if (vidA.getAttribute('data-loaded-url') !== fullUrl) {
+          vidA.setAttribute('data-loaded-url', fullUrl);
+          vidA.src = fullUrl;
+          vidA.playbackRate = state.playback.playbackRate;
+          vidA.muted = state.playback.isMuted;
+          if (state.playback.isPlaying) vidA.play().catch(() => {});
+        }
+      } else {
+        vidA.pause();
+        vidA.classList.add('hidden');
+        simCvs.classList.remove('hidden');
+      }
+    }
+
+    function scrubToDayMinute(targetMinute) {
+      const clamped = Math.max(0, Math.min(1439.9, targetMinute));
+      const clips = state.playback.clips;
+      if (!clips.length) return;
+
+      let chosenIdx = 0;
+      let offsetSec = 0;
+      const exactIdx = clips.findIndex(c => clamped >= c.dayStartMinute && clamped <= c.dayEndMinute);
+      if (exactIdx !== -1) {
+        chosenIdx = exactIdx;
+        offsetSec = Math.max(0, (clamped - clips[exactIdx].dayStartMinute) * 60);
+      } else {
+        let bestDist = Infinity;
+        clips.forEach((c, idx) => {
+          const dist = Math.abs(c.dayStartMinute - clamped);
+          if (dist < bestDist) {
+            bestDist = dist;
+            chosenIdx = idx;
+          }
+        });
+      }
+
+      state.playback.currentClipIndex = chosenIdx;
+      state.playback.currentOffsetSec = offsetSec;
+      state.playback.selectedHour = clips[chosenIdx].hour;
+      state.playback.isPlaying = true;
+      renderSinglePlaybackControls();
+      drawTimeline24h(false);
+    }
+
+    function drawTimeline24h(autoCenter) {
+      const cvs = document.getElementById('tlCanvas');
+      const wrap = document.getElementById('tlScrollWrap');
+      if (!cvs || !wrap) return;
+
+      const width = Math.round(920 * state.playback.timelineZoom);
+      const height = 58;
+      if (cvs.width !== width) cvs.width = width;
+      if (cvs.height !== height) cvs.height = height;
+      cvs.style.width = width + 'px';
+      cvs.style.height = height + 'px';
+
+      const ctx = cvs.getContext('2d');
+      ctx.clearRect(0, 0, width, height);
+
+      // Clip segments (Emerald green bars like DriveTimelineView.swift)
+      ctx.fillStyle = 'rgba(16, 186, 130, 0.88)';
+      state.playback.clips.forEach(clip => {
+        const x1 = (clip.dayStartMinute / 1440) * width;
+        const x2 = (clip.dayEndMinute / 1440) * width;
+        const w = Math.max(2, x2 - x1 - 0.5);
+        ctx.fillRect(x1, 24, w, 26);
+      });
+
+      // Hour ticks & labels 00:00 .. 23:00
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)';
+      ctx.lineWidth = 1;
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.68)';
+      ctx.font = '600 10px JetBrains Mono, monospace';
+      for (let h = 0; h <= 24; h++) {
+        const x = (h / 24) * width;
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, 18);
+        ctx.stroke();
+        if (h < 24) {
+          ctx.fillText(String(h).padStart(2, '0') + ':00', x + 4, 13);
+        }
+      }
+
+      // Red Playhead
+      const dispMin = state.playback.isDraggingTimeline ? state.playback.dragDayMinute : getCurrentDayMinute();
+      const px = (Math.max(0, Math.min(1440, dispMin)) / 1440) * width;
+      ctx.strokeStyle = '#ef4444';
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(px, 0);
+      ctx.lineTo(px, height);
+      ctx.stroke();
+
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath();
+      ctx.arc(px, 6, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (autoCenter && !state.playback.isDraggingTimeline) {
+        const targetScroll = Math.max(0, px - wrap.clientWidth / 2);
+        wrap.scrollLeft = targetScroll;
+      }
+    }
+
+    function renderMultiCamPlayback() {
+      const u = state.currentUser;
+      const permittedCams = getPermittedDriveCams(u);
+      const permittedMap = new Map(permittedCams.map(c => [c.id, c]));
+      const activeCams = state.playback.multiCamIds.map(id => permittedMap.get(id)).filter(Boolean);
+
+      const mcHour = document.getElementById('mcHourSelect');
+      let hHtml = '';
+      for (let h = 0; h < 24; h++) {
+        hHtml += `<option value="${h}" ${h === state.playback.selectedHour ? 'selected' : ''}>${String(h).padStart(2, '0')} giờ</option>`;
+      }
+      mcHour.innerHTML = hHtml;
+
+      const mcMin = document.getElementById('mcMinuteSelect');
+      let mHtml = '';
+      for (let m = 0; m < 60; m++) {
+        mHtml += `<option value="${m}" ${m === state.playback.multiCamMinute ? 'selected' : ''}>Phút ${String(m).padStart(2, '0')}</option>`;
+      }
+      mcMin.innerHTML = mHtml;
+
+      document.getElementById('lblMultiCamCount').textContent = 'Chọn cam (' + activeCams.length + ')';
+
+      const grid = document.getElementById('mcTilesGrid');
+      multiCamCanvases.clear();
+      grid.innerHTML = '';
+
+      activeCams.forEach(cam => {
+        const isAudio = state.playback.multiCamAudioId === cam.id;
+        const tile = document.createElement('div');
+        tile.className = 'relative aspect-video bg-black rounded-xl overflow-hidden border ' +
+          (isAudio ? 'border-cyan-400 shadow-lg shadow-cyan-500/15' : 'border-white/15');
+
+        const cvs = document.createElement('canvas');
+        cvs.width = 400;
+        cvs.height = 225;
+        cvs.className = 'w-full h-full block';
+        tile.appendChild(cvs);
+        multiCamCanvases.set(cam.id, { canvas: cvs, cam: cam });
+
+        const overlay = document.createElement('div');
+        overlay.className = 'absolute inset-0 p-2 flex flex-col justify-between pointer-events-none';
+        overlay.innerHTML = `
+          <div class="flex items-center justify-between gap-1">
+            <span class="px-2 py-0.5 rounded-full bg-black/70 text-[11px] font-bold text-white truncate">${cam.name}</span>
+            <div class="flex items-center gap-1">
+              <span class="mc-clock-badge px-2 py-0.5 rounded-full bg-black/70 text-[10px] font-mono-num font-bold text-cyan-300">
+                ${String(state.playback.selectedHour).padStart(2, '0')}:${String(state.playback.multiCamMinute).padStart(2, '0')}:00
+              </span>
+              ${activeCams.length > 1 ? `
+                <button type="button" data-mc-remove="${cam.id}" class="pointer-events-auto p-1 rounded-full bg-black/70 hover:bg-rose-900 text-white" title="Bỏ khỏi lưới">
+                  <i data-lucide="x" class="w-3 h-3"></i>
+                </button>` : ''}
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <button type="button" data-mc-audio="${cam.id}" class="pointer-events-auto p-1.5 rounded-full bg-black/70 text-white">
+              <i data-lucide="${isAudio ? 'volume-2' : 'volume-x'}" class="w-3.5 h-3.5 ${isAudio ? 'text-cyan-300' : 'text-slate-300'}"></i>
+            </button>
+            <button type="button" data-mc-focus="${cam.id}" class="pointer-events-auto p-1.5 rounded-full bg-black/70 text-white" title="Mở rộng 1 cam">
+              <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        `;
+        tile.appendChild(overlay);
+        grid.appendChild(tile);
+      });
+
+      // "+" Add Camera Tile
+      if (activeCams.length < permittedCams.length) {
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.id = 'btnAddTileInline';
+        addBtn.className = 'aspect-video rounded-xl bg-white/5 hover:bg-white/10 border border-dashed border-cyan-400/50 flex flex-col items-center justify-center gap-1.5 text-cyan-300 transition';
+        addBtn.innerHTML = `<i data-lucide="plus-circle" class="w-7 h-7"></i><span class="text-xs font-bold text-white">Thêm camera</span>`;
+        addBtn.addEventListener('click', openMultiCamPickerModal);
+        grid.appendChild(addBtn);
+      }
+
+      refreshIcons();
+    }
+
+    function openMultiCamPickerModal() {
+      const u = state.currentUser;
+      const permitted = getPermittedDriveCams(u);
+      const list = document.getElementById('multiCamChecklist');
+      list.innerHTML = permitted.map(cam => {
+        const checked = state.playback.multiCamIds.includes(cam.id);
+        return `
+          <label class="flex items-center justify-between p-3 rounded-xl bg-slate-900/80 border border-slate-800 cursor-pointer">
+            <span class="text-xs font-bold text-white">${cam.name}</span>
+            <input type="checkbox" data-mc-pick="${cam.id}" class="w-4 h-4 accent-cyan-400" ${checked ? 'checked' : ''} />
+          </label>
+        `;
+      }).join('');
+      document.getElementById('multiCamModal').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 9. TAB 3: ADMIN RBAC MANAGER & USER PROFILE
+    // =========================================================================
+    function renderAdminView() {
+      const u = state.currentUser;
+      if (!u) return;
+
+      document.getElementById('profileDisplayName').textContent = u.displayName;
+      document.getElementById('profileRoleTag').textContent = '@' + u.username + ' • ' + (u.role === 'admin' ? 'Quản trị viên' : 'Người xem');
+
+      const pList = [];
+      if (u.permissions.canLive) pList.push('Xem trực tiếp');
+      if (u.permissions.canPlayback) pList.push('Xem lại Drive');
+      if (u.permissions.canMultiCam) pList.push('Đa cam');
+      if (u.permissions.canDownload) pList.push('Tải MP4');
+      document.getElementById('profilePermSummary').textContent = 'Quyền hạn: ' + (pList.length ? pList.join(' • ') : 'Chưa cấp quyền');
+
+      const allowedSlots = getPermittedLiveSlots(u);
+      document.getElementById('profileAllowedCamBadges').innerHTML = allowedSlots.map(s =>
+        `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/15 text-cyan-200 border border-cyan-400/30">${s.name}</span>`
+      ).join('') || '<span class="text-xs text-slate-400">Không có camera trực tiếp</span>';
+
+      const adminWrap = document.getElementById('adminOnlyWrapper');
+      if (u.role !== 'admin') {
+        adminWrap.classList.add('hidden');
+        return;
+      }
+      adminWrap.classList.remove('hidden');
+
+      document.getElementById('chkShowDemoAccountsLogin').checked = state.showDemoQuickLogin;
+      document.getElementById('cfgGatewayUrl').value = state.config.gatewayUrl || '';
+      document.getElementById('cfgNecBaseUrl').value = state.config.necBaseUrl || '';
+      document.getElementById('cfgHaBaseUrl').value = state.config.haBaseUrl || '';
+      document.getElementById('cfgDriveFolder').value = state.config.driveRootFolder || '';
+      document.getElementById('cfgDriveApiKey').value = state.config.driveApiKey || '';
+      document.getElementById('cfgRetentionDays').value = String(state.config.retentionDays || 0);
+
+      // Render User RBAC Cards
+      const listEl = document.getElementById('adminUsersList');
+      listEl.innerHTML = state.users.map(usr => {
+        const liveNames = usr.role === 'admin'
+          ? ['Toàn bộ 9 khung NEC']
+          : NEC_LIVE_SLOTS.filter(s => (usr.allowedLiveSlots || []).includes(s.id)).map(s => s.name);
+        const driveCount = usr.role === 'admin' ? DRIVE_CAMERAS.length : (usr.allowedDriveCams || []).length;
+        const isSelf = usr.username === u.username;
+
+        return `
+          <div class="p-3.5 rounded-2xl bg-slate-900/80 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-sm font-bold text-white">${usr.displayName}</span>
+                <span class="px-2 py-0.5 rounded-md bg-white/10 font-mono-num text-[11px] text-cyan-300">@${usr.username}</span>
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${usr.role === 'admin' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-emerald-500/20 text-emerald-300'}">
+                  ${usr.role === 'admin' ? 'QUẢN TRỊ' : 'NGƯỜI XEM'}
+                </span>
+              </div>
+              <div class="text-[11px] text-slate-400">
+                Trực tiếp (${usr.role === 'admin' ? 9 : (usr.allowedLiveSlots || []).length}/9): <span class="text-slate-200">${liveNames.join(', ') || 'Không có'}</span>
+              </div>
+              <div class="text-[11px] text-slate-400">
+                Xem lại Drive: <span class="text-slate-200">${usr.permissions.canPlayback ? (driveCount + '/7 thư mục cam') : 'Đã khóa'}</span>
+                • Tải MP4: <span class="text-slate-200">${usr.permissions.canDownload ? 'Cho phép' : 'Khóa'}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${!isSelf ? `
+                <button type="button" data-switch-user="${usr.username}" class="px-2.5 py-1.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-400/30 text-xs font-bold" title="Chuyển sang xem thử giao diện của tài khoản này">
+                  Xem thử
+                </button>` : ''}
+              <button type="button" data-edit-user="${usr.username}" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-200 border border-cyan-400/35 text-xs font-bold">
+                Phân quyền
+              </button>
+              ${!isSelf ? `
+                <button type="button" data-del-user="${usr.username}" class="p-1.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 text-rose-300 border border-rose-500/30" title="Xóa tài khoản">
+                  <i data-lucide="trash-2" class="w-4 h-4"></i>
+                </button>` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      refreshIcons();
+    }
+
+    function openUserEditor(usernameOrNull) {
+      state.editingUsernameOrig = usernameOrNull;
+      const existing = usernameOrNull ? state.users.find(u => u.username === usernameOrNull) : null;
+
+      document.getElementById('userModalTitle').textContent = existing
+        ? ('Phân quyền Camera: @' + existing.username)
+        : 'Tạo tài khoản mới & Cấp quyền Camera';
+
+      const uInput = document.getElementById('editUserUsername');
+      uInput.value = existing ? existing.username : '';
+      uInput.disabled = Boolean(existing && existing.username === 'admin');
+
+      document.getElementById('editUserDisplayName').value = existing ? existing.displayName : '';
+      document.getElementById('editUserPassword').value = '';
+      document.getElementById('editUserPassword').placeholder = existing ? 'Để trống nếu giữ mật khẩu cũ' : 'Nhập mật khẩu (bắt buộc)';
+      document.getElementById('editUserRole').value = existing ? existing.role : 'viewer';
+
+      const perms = existing ? existing.permissions : { canLive: true, canPlayback: true, canMultiCam: true, canDownload: false };
+      document.getElementById('permCanLive').checked = perms.canLive;
+      document.getElementById('permCanPlayback').checked = perms.canPlayback;
+      document.getElementById('permCanMultiCam').checked = perms.canMultiCam;
+      document.getElementById('permCanDownload').checked = perms.canDownload;
+
+      const liveAllowed = new Set(existing ? existing.allowedLiveSlots : ['imou', 'imou-san']);
+      document.getElementById('editLiveCamsGrid').innerHTML = NEC_LIVE_SLOTS.map(slot => `
+        <label class="flex items-center gap-2 p-2 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer text-xs">
+          <input type="checkbox" data-edit-live="${slot.id}" class="edit-live-chk accent-cyan-400" ${liveAllowed.has(slot.id) ? 'checked' : ''} />
+          <span class="truncate font-medium text-white">${slot.name}</span>
+        </label>
+      `).join('');
+
+      const driveAllowed = new Set(existing ? existing.allowedDriveCams : ['imou', 'imou_san']);
+      document.getElementById('editDriveCamsGrid').innerHTML = DRIVE_CAMERAS.map(cam => `
+        <label class="flex items-center gap-2 p-2 rounded-xl bg-white/5 hover:bg-white/10 cursor-pointer text-xs">
+          <input type="checkbox" data-edit-drive="${cam.id}" class="edit-drive-chk accent-emerald-400" ${driveAllowed.has(cam.id) ? 'checked' : ''} />
+          <span class="truncate font-medium text-white">${cam.name}</span>
+        </label>
+      `).join('');
+
+      updateEditorSelectedCounts();
+      document.getElementById('userEditorModal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function updateEditorSelectedCounts() {
+      const liveChks = document.querySelectorAll('.edit-live-chk:checked').length;
+      const driveChks = document.querySelectorAll('.edit-drive-chk:checked').length;
+      document.getElementById('lblSelectedLiveCount').textContent = liveChks + '/' + NEC_LIVE_SLOTS.length + ' đã chọn';
+      document.getElementById('lblSelectedDriveCount').textContent = driveChks + '/' + DRIVE_CAMERAS.length + ' đã chọn';
+    }
+
+    function applyPermissionPreset(preset) {
+      let liveIds = [];
+      let driveIds = [];
+      if (preset === 'all') {
+        liveIds = NEC_LIVE_SLOTS.map(s => s.id);
+        driveIds = DRIVE_CAMERAS.map(c => c.id);
+        document.getElementById('permCanPlayback').checked = true;
+        document.getElementById('permCanMultiCam').checked = true;
+      } else if (preset === 'family') {
+        liveIds = ['imou', 'imou-san', 'nec-truoc', 'san-1', 'san-2', 'dahua-he'];
+        driveIds = ['imou', 'imou_san', 'nec_truoc', 'san_sau', 'dahua_he'];
+        document.getElementById('permCanPlayback').checked = true;
+        document.getElementById('permCanMultiCam').checked = true;
+      } else if (preset === 'yard') {
+        liveIds = ['chuong-bo', 'imou-san', 'san-1', 'san-2'];
+        driveIds = ['chuong_bo', 'imou_san', 'san_sau'];
+        document.getElementById('permCanPlayback').checked = false;
+        document.getElementById('permCanDownload').checked = false;
+      }
+      document.querySelectorAll('.edit-live-chk').forEach(el => {
+        el.checked = liveIds.includes(el.getAttribute('data-edit-live'));
+      });
+      document.querySelectorAll('.edit-drive-chk').forEach(el => {
+        el.checked = driveIds.includes(el.getAttribute('data-edit-drive'));
+      });
+      updateEditorSelectedCounts();
+    }
+
+    function saveUserFromModal() {
+      const rawUser = document.getElementById('editUserUsername').value.trim().toLowerCase().replace(/[^a-z0-9_.-]/g, '');
+      const dispName = document.getElementById('editUserDisplayName').value.trim() || rawUser;
+      const rawPw = document.getElementById('editUserPassword').value.trim();
+      const role = document.getElementById('editUserRole').value;
+
+      if (!rawUser) {
+        showToast('Tên đăng nhập không hợp lệ (chỉ dùng chữ không dấu, số, gạch dưới)', 'err');
+        return;
+      }
+
+      const orig = state.editingUsernameOrig;
+      if (!orig && state.users.some(u => u.username === rawUser)) {
+        showToast('Tên đăng nhập @' + rawUser + ' đã tồn tại', 'err');
+        return;
+      }
+      if (!orig && !rawPw) {
+        showToast('Vui lòng đặt mật khẩu cho tài khoản mới', 'err');
+        return;
+      }
+
+      const liveSlots = Array.from(document.querySelectorAll('.edit-live-chk:checked')).map(el => el.getAttribute('data-edit-live'));
+      const driveCams = Array.from(document.querySelectorAll('.edit-drive-chk:checked')).map(el => el.getAttribute('data-edit-drive'));
+
+      const permissions = {
+        canLive: document.getElementById('permCanLive').checked,
+        canPlayback: document.getElementById('permCanPlayback').checked,
+        canMultiCam: document.getElementById('permCanMultiCam').checked,
+        canDownload: document.getElementById('permCanDownload').checked
+      };
+
+      if (orig) {
+        const target = state.users.find(u => u.username === orig);
+        if (target) {
+          target.username = rawUser;
+          target.displayName = dispName;
+          target.role = target.username === 'admin' ? 'admin' : role;
+          if (rawPw) target.pwHash = simpleHash(rawUser + ':' + rawPw);
+          target.allowedLiveSlots = target.role === 'admin' ? NEC_LIVE_SLOTS.map(s => s.id) : liveSlots;
+          target.allowedDriveCams = target.role === 'admin' ? DRIVE_CAMERAS.map(c => c.id) : driveCams;
+          target.permissions = target.role === 'admin'
+            ? { canLive: true, canPlayback: true, canMultiCam: true, canDownload: true }
+            : permissions;
+        }
+      } else {
+        state.users.push({
+          username: rawUser,
+          displayName: dispName,
+          role: role,
+          pwHash: simpleHash(rawUser + ':' + rawPw),
+          allowedLiveSlots: role === 'admin' ? NEC_LIVE_SLOTS.map(s => s.id) : liveSlots,
+          allowedDriveCams: role === 'admin' ? DRIVE_CAMERAS.map(c => c.id) : driveCams,
+          permissions: role === 'admin'
+            ? { canLive: true, canPlayback: true, canMultiCam: true, canDownload: true }
+            : permissions,
+          customCamOrder: []
+        });
+      }
+
+      savePersistedState();
+      document.getElementById('userEditorModal').classList.add('hidden');
+      renderHeaderAndNav();
+      renderAdminView();
+      showToast('Đã lưu phân quyền cho @' + rawUser);
+    }
+
+    // =========================================================================
+    // 10. ANIMATED SURVEILLANCE HUD RENDERER (LIVE + PLAYBACK + FULLSCREEN)
+    // =========================================================================
+    function drawSimulatedCamFrame(ctx, w, h, title, zoneLabel, hue, clockText, cropMode, badgeText) {
+      // Crop vertical shift simulation for san-1 (top), san-2 (middle), san-3 (bottom)
+      const yShift = cropMode === 'top' ? -22 : cropMode === 'bottom' ? 22 : 0;
+
+      const grad = ctx.createLinearGradient(0, 0, w, h);
+      grad.addColorStop(0, `hsl(${hue}, 42%, 11%)`);
+      grad.addColorStop(0.55, `hsl(${(hue + 24) % 360}, 34%, 15%)`);
+      grad.addColorStop(1, `hsl(${hue}, 48%, 8%)`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Subtle architectural perspective grid
+      ctx.strokeStyle = `hsla(${hue}, 70%, 65%, 0.11)`;
+      ctx.lineWidth = 1;
+      const stepX = Math.max(28, Math.floor(w / 10));
+      const stepY = Math.max(24, Math.floor(h / 7));
+      for (let x = 0; x < w; x += stepX) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, h);
+        ctx.stroke();
+      }
+      for (let y = ((yShift % stepY) + stepY) % stepY; y < h; y += stepY) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(w, y);
+        ctx.stroke();
+      }
+
+      // Animated patrol / motion indicator box
+      const t = performance.now() * 0.0008 + hue;
+      const bx = (0.22 + 0.52 * (0.5 + 0.5 * Math.sin(t))) * w;
+      const by = (0.38 + 0.22 * Math.cos(t * 1.3)) * h + yShift * 0.4;
+      const bw = Math.max(44, w * 0.14);
+      const bh = Math.max(34, h * 0.22);
+
+      ctx.strokeStyle = 'rgba(52, 211, 153, 0.65)';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(bx - bw / 2, by - bh / 2, bw, bh);
+
+      // Subtle scanline
+      const scanY = ((performance.now() * 0.045) % h);
+      ctx.fillStyle = 'rgba(103, 232, 249, 0.04)';
+      ctx.fillRect(0, scanY, w, 4);
+
+      // Bottom telemetry strip
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.fillRect(0, h - 24, w, 24);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.font = '600 11px JetBrains Mono, monospace';
+      ctx.fillText(clockText + '  •  ' + (zoneLabel || title), 8, h - 8);
+
+      const rightTag = badgeText || 'H.265 25fps';
+      const tw = ctx.measureText(rightTag).width;
+      ctx.fillStyle = '#67e8f9';
+      ctx.fillText(rightTag, Math.max(8, w - tw - 8), h - 8);
+    }
+
+    let lastTickTs = performance.now();
+    function animationLoop(nowTs) {
+      const dt = Math.min(0.25, Math.max(0, (nowTs - lastTickTs) / 1000));
+      lastTickTs = nowTs;
+
+      if (state.currentUser) {
+        const nowDate = new Date();
+        const liveClock = String(nowDate.getHours()).padStart(2, '0') + ':' +
+          String(nowDate.getMinutes()).padStart(2, '0') + ':' +
+          String(nowDate.getSeconds()).padStart(2, '0');
+
+        // 1. Live HUD canvases
+        if (state.activeTab === 'live' && state.liveSourceMode === 'hud') {
+          liveCanvases.forEach(({ canvas, slot }) => {
+            const ctx = canvas.getContext('2d');
+            drawSimulatedCamFrame(ctx, canvas.width, canvas.height, slot.name, slot.zoneLabel, slot.sceneHue, liveClock, slot.crop, 'LIVE 4G');
+          });
+        }
+
+        // 2. Playback advance & canvas render
+        if (state.activeTab === 'playback') {
+          if (!state.playback.isMultiCam) {
+            const clip = getCurrentPlaybackClip();
+            if (clip && state.playback.isPlaying && !state.playback.isDraggingTimeline) {
+              state.playback.currentOffsetSec += dt * state.playback.playbackRate;
+              if (state.playback.currentOffsetSec >= clip.durationSeconds) {
+                if (state.playback.currentClipIndex + 1 < state.playback.clips.length) {
+                  state.playback.currentClipIndex += 1;
+                  state.playback.currentOffsetSec = 0;
+                  const nextClip = getCurrentPlaybackClip();
+                  if (nextClip && nextClip.hour !== state.playback.selectedHour) {
+                    state.playback.selectedHour = nextClip.hour;
+                    renderSinglePlaybackControls();
+                  }
+                } else {
+                  state.playback.currentOffsetSec = clip.durationSeconds;
+                  state.playback.isPlaying = false;
+                  renderSinglePlaybackControls();
+                }
+              }
+              // Update lightweight time readouts
+              const curMin = getCurrentDayMinute();
+              const clk = formatDayMinuteHHMMSS(curMin);
+              document.getElementById('pbClockOverlay').textContent = clk;
+              document.getElementById('tlDayClockText').textContent = clk;
+              document.getElementById('pbCurrentSecLabel').textContent = formatClockMMSS(state.playback.currentOffsetSec);
+              document.getElementById('pbClipSlider').value = String(state.playback.currentOffsetSec);
+              drawTimeline24h(false);
+            }
+
+            const simCvs = document.getElementById('pbSimCanvas');
+            if (simCvs && !simCvs.classList.contains('hidden')) {
+              if (simCvs.width !== 640) { simCvs.width = 640; simCvs.height = 360; }
+              const camObj = DRIVE_CAMERAS.find(c => c.id === state.playback.selectedCamId) || DRIVE_CAMERAS[0];
+              const clk = formatDayMinuteHHMMSS(getCurrentDayMinute());
+              drawSimulatedCamFrame(
+                simCvs.getContext('2d'),
+                640,
+                360,
+                camObj.name,
+                state.playback.selectedDayName + ' • Google Drive',
+                camObj.sceneHue,
+                clk,
+                'none',
+                'H.265 ' + state.playback.playbackRate + 'x'
+              );
+            }
+          } else {
+            // Multi-cam playback tiles
+            const mcSec = Math.floor((nowTs / 1000) % 60);
+            const mcClk = String(state.playback.selectedHour).padStart(2, '0') + ':' +
+              String(state.playback.multiCamMinute).padStart(2, '0') + ':' +
+              String(mcSec).padStart(2, '0');
+            multiCamCanvases.forEach(({ canvas, cam }) => {
+              drawSimulatedCamFrame(
+                canvas.getContext('2d'),
+                canvas.width,
+                canvas.height,
+                cam.name,
+                state.playback.selectedDayName,
+                cam.sceneHue,
+                mcClk,
+                'none',
+                'SYNC'
+              );
+            });
+          }
+        }
+
+        // 3. Fullscreen modal canvas if open
+        if (state.fullscreen.open) {
+          const fsCvs = document.getElementById('fsCanvas');
+          if (!fsCvs.classList.contains('hidden')) {
+            if (fsCvs.width !== 960) { fsCvs.width = 960; fsCvs.height = 540; }
+            if (state.fullscreen.type === 'live') {
+              const slot = NEC_LIVE_SLOTS.find(s => s.id === state.fullscreen.slotId) || NEC_LIVE_SLOTS[0];
+              document.getElementById('fsSubtitle').textContent = 'LIVE • ' + liveClock;
+              drawSimulatedCamFrame(fsCvs.getContext('2d'), 960, 540, slot.name, slot.zoneLabel, slot.sceneHue, liveClock, slot.crop, 'FULL HD');
+            } else {
+              const camObj = DRIVE_CAMERAS.find(c => c.id === state.playback.selectedCamId) || DRIVE_CAMERAS[0];
+              const clk = formatDayMinuteHHMMSS(getCurrentDayMinute());
+              document.getElementById('fsSubtitle').textContent = state.playback.selectedDayName + ' • ' + clk;
+              drawSimulatedCamFrame(fsCvs.getContext('2d'), 960, 540, camObj.name, state.playback.selectedDayName, camObj.sceneHue, clk, 'none', 'DRIVE H.265');
+            }
+          }
+        }
+      }
+
+      requestAnimationFrame(animationLoop);
+    }
+
+    // =========================================================================
+    // 11. UTILITY MODALS (PWA INSTALL GUIDE, GATEWAY URL, CHANGE PASSWORD)
+    // =========================================================================
+    let deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    function openInstallGuideModal() {
+      document.getElementById('utilModalTitle').textContent = 'Cài đặt DriveCam PWA ra màn hình chính';
+      const body = document.getElementById('utilModalBody');
+      body.innerHTML = `
+        <div class="space-y-3">
+          <div class="p-3 rounded-2xl bg-slate-900/80 border border-cyan-500/30 space-y-1.5">
+            <div class="font-bold text-cyan-300">Trên iPhone / iPad (Safari - iOS 16.4+)</div>
+            <p class="text-slate-300 leading-relaxed">1. Mở link GitHub Pages của bạn bằng trình duyệt <b>Safari</b>.<br/>2. Bấm nút <b>Chia sẻ (Share)</b> ở thanh dưới cùng.<br/>3. Chọn <b>Thêm vào MH chính (Add to Home Screen)</b> → Bấm <b>Thêm</b>. App sẽ mở toàn màn hình tràn viền y hệt bản iOS gốc.</p>
+          </div>
+          <div class="p-3 rounded-2xl bg-slate-900/80 border border-emerald-500/30 space-y-1.5">
+            <div class="font-bold text-emerald-300">Trên Android (Chrome / Edge) & Máy tính</div>
+            <p class="text-slate-300 leading-relaxed">Bấm biểu tượng <b>Cài đặt ứng dụng (Install App)</b> trên thanh địa chỉ hoặc menu 3 chấm góc phải → <b>Cài đặt ứng dụng</b>.</p>
+            ${deferredInstallPrompt ? '<button type="button" id="btnTriggerNativeInstall" class="mt-2 w-full py-2 rounded-xl bg-emerald-400 text-slate-950 font-bold">Cài đặt ngay</button>' : ''}
+          </div>
+        </div>
+      `;
+      document.getElementById('utilityModal').classList.remove('hidden');
+      const btnNative = document.getElementById('btnTriggerNativeInstall');
+      if (btnNative) {
+        btnNative.addEventListener('click', async () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt = null;
+          document.getElementById('utilityModal').classList.add('hidden');
+        });
+      }
+    }
+
+    function openGatewayConnectModal() {
+      document.getElementById('utilModalTitle').textContent = 'Kết nối Server API Gateway (Bảo mật JWT)';
+      const body = document.getElementById('utilModalBody');
+      body.innerHTML = `
+        <p class="text-slate-300 leading-relaxed">Khi host giao diện trên <b>GitHub Pages</b>, nhập địa chỉ Cloudflare Worker hoặc Docker Backend chạy cùng Home Assistant để xác thực tài khoản và giấu kín Token ở phía Server:</p>
+        <input id="modalGwInput" type="url" value="${state.config.gatewayUrl || ''}" placeholder="https://drivecam-api.ten-ban.workers.dev" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+        <div class="flex justify-end gap-2 pt-1">
+          <button type="button" id="btnClearGwModal" class="px-3 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold">Chạy độc lập</button>
+          <button type="button" id="btnSaveGwModal" class="px-4 py-2 rounded-xl bg-cyan-400 text-slate-950 font-bold">Lưu địa chỉ</button>
+        </div>
+      `;
+      document.getElementById('utilityModal').classList.remove('hidden');
+      document.getElementById('btnClearGwModal').addEventListener('click', () => {
+        state.config.gatewayUrl = '';
+        savePersistedState();
+        renderAuthVisibility();
+        document.getElementById('utilityModal').classList.add('hidden');
+        showToast('Đã chuyển về chế độ Web PWA độc lập');
+      });
+      document.getElementById('btnSaveGwModal').addEventListener('click', () => {
+        state.config.gatewayUrl = document.getElementById('modalGwInput').value.trim();
+        savePersistedState();
+        renderAuthVisibility();
+        document.getElementById('utilityModal').classList.add('hidden');
+        showToast('Đã lưu địa chỉ Backend Gateway');
+      });
+    }
+
+    function openChangeOwnPasswordModal() {
+      const u = state.currentUser;
+      if (!u) return;
+      document.getElementById('utilModalTitle').textContent = 'Đổi mật khẩu tài khoản @' + u.username;
+      const body = document.getElementById('utilModalBody');
+      body.innerHTML = `
+        <div class="space-y-2.5">
+          <input id="ownNewPwInput" type="password" placeholder="Nhập mật khẩu mới (tối thiểu 4 ký tự)" class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+          <button type="button" id="btnConfirmOwnPw" class="w-full py-2.5 rounded-xl bg-cyan-400 text-slate-950 font-bold">Cập nhật mật khẩu</button>
+        </div>
+      `;
+      document.getElementById('utilityModal').classList.remove('hidden');
+      document.getElementById('btnConfirmOwnPw').addEventListener('click', () => {
+        const val = document.getElementById('ownNewPwInput').value.trim();
+        if (val.length < 4) {
+          showToast('Mật khẩu cần ít nhất 4 ký tự', 'warn');
+          return;
+        }
+        u.pwHash = simpleHash(u.username + ':' + val);
+        savePersistedState();
+        document.getElementById('utilityModal').classList.add('hidden');
+        showToast('Đã cập nhật mật khẩu thành công');
+      });
+    }
+
+    // =========================================================================
+    // 12. EVENT LISTENERS WIRING
+    // =========================================================================
+    function bindAllEvents() {
+      // Login form
+      document.getElementById('loginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        performLogin(
+          document.getElementById('loginUsername').value,
+          document.getElementById('loginPassword').value
+        );
+      });
+
+      document.getElementById('btnToggleLoginPw').addEventListener('click', () => {
+        const inp = document.getElementById('loginPassword');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+
+      document.querySelectorAll('.quick-login-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const u = btn.getAttribute('data-quick-user');
+          const p = btn.getAttribute('data-quick-pw');
+          document.getElementById('loginUsername').value = u;
+          document.getElementById('loginPassword').value = p;
+          performLogin(u, p);
+        });
+      });
+
+      document.getElementById('btnOpenGatewayModalFromLogin').addEventListener('click', openGatewayConnectModal);
+      document.getElementById('btnOpenInstallGuideLogin').addEventListener('click', openInstallGuideModal);
+      document.getElementById('btnOpenInstallGuideAdmin').addEventListener('click', openInstallGuideModal);
+      document.getElementById('btnOpenChangeOwnPw').addEventListener('click', openChangeOwnPasswordModal);
+      document.getElementById('btnCloseUtilModal').addEventListener('click', () => {
+        document.getElementById('utilityModal').classList.add('hidden');
+      });
+
+      // Header & Nav
+      document.getElementById('btnQuickLogout').addEventListener('click', logoutCurrentUser);
+      document.getElementById('btnReloadCurrentView').addEventListener('click', () => {
+        state.reloadNonce += 1;
+        if (state.activeTab === 'live') renderLiveView();
+        if (state.activeTab === 'playback') {
+          loadClipsForCurrentSelection().then(() => renderPlaybackView());
+        }
+        showToast('Đã làm mới luồng camera');
+      });
+
+      document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.getAttribute('data-nav-tab')));
+      });
+
+      // Live controls
+      document.getElementById('btnLiveSwapToggle').addEventListener('click', () => {
+        state.swapMode = !state.swapMode;
+        state.firstSwapIndex = null;
+        renderLiveView();
+      });
+
+      document.getElementById('btnResetCamOrder').addEventListener('click', () => {
+        if (state.currentUser) {
+          state.currentUser.customCamOrder = [];
+          savePersistedState();
+          renderLiveView();
+          showToast('Đã khôi phục thứ tự camera mặc định');
+        }
+      });
+
+      document.getElementById('liveSourceModeSelect').addEventListener('change', (e) => {
+        state.liveSourceMode = e.target.value;
+        savePersistedState();
+        renderLiveView();
+      });
+
+      // Delegated clicks inside Live, Playback, Admin
+      document.addEventListener('click', (e) => {
+        const swapBtn = e.target.closest('[data-swap-idx]');
+        if (swapBtn) {
+          handleSwapTap(Number(swapBtn.getAttribute('data-swap-idx')));
+          return;
+        }
+
+        const liveMuteBtn = e.target.closest('[data-live-mute]');
+        if (liveMuteBtn) {
+          const id = liveMuteBtn.getAttribute('data-live-mute');
+          state.unmutedLiveSlotId = state.unmutedLiveSlotId === id ? null : id;
+          renderLiveView();
+          return;
+        }
+
+        const liveFsBtn = e.target.closest('[data-live-fs]');
+        if (liveFsBtn) {
+          openFullscreen('live', liveFsBtn.getAttribute('data-live-fs'));
+          return;
+        }
+
+        const clipBtn = e.target.closest('[data-clip-id]');
+        if (clipBtn) {
+          const cid = clipBtn.getAttribute('data-clip-id');
+          const idx = state.playback.clips.findIndex(c => c.id === cid);
+          if (idx !== -1) {
+            state.playback.currentClipIndex = idx;
+            state.playback.currentOffsetSec = 0;
+            state.playback.isPlaying = true;
+            renderSinglePlaybackControls();
+            drawTimeline24h(true);
+          }
+          return;
+        }
+
+        const zoomBtn = e.target.closest('[data-tl-zoom]');
+        if (zoomBtn) {
+          state.playback.timelineZoom = Number(zoomBtn.getAttribute('data-tl-zoom'));
+          renderSinglePlaybackControls();
+          drawTimeline24h(true);
+          return;
+        }
+
+        const mcAudio = e.target.closest('[data-mc-audio]');
+        if (mcAudio) {
+          const id = mcAudio.getAttribute('data-mc-audio');
+          state.playback.multiCamAudioId = state.playback.multiCamAudioId === id ? null : id;
+          renderMultiCamPlayback();
+          return;
+        }
+
+        const mcFocus = e.target.closest('[data-mc-focus]');
+        if (mcFocus) {
+          state.playback.selectedCamId = mcFocus.getAttribute('data-mc-focus');
+          state.playback.isMultiCam = false;
+          loadClipsForCurrentSelection().then(() => renderPlaybackView());
+          return;
+        }
+
+        const mcRemove = e.target.closest('[data-mc-remove]');
+        if (mcRemove) {
+          const id = mcRemove.getAttribute('data-mc-remove');
+          if (state.playback.multiCamIds.length > 1) {
+            state.playback.multiCamIds = state.playback.multiCamIds.filter(x => x !== id);
+            renderMultiCamPlayback();
+          }
+          return;
+        }
+
+        const editUsrBtn = e.target.closest('[data-edit-user]');
+        if (editUsrBtn) {
+          openUserEditor(editUsrBtn.getAttribute('data-edit-user'));
+          return;
+        }
+
+        const switchUsrBtn = e.target.closest('[data-switch-user]');
+        if (switchUsrBtn) {
+          const targetName = switchUsrBtn.getAttribute('data-switch-user');
+          const target = state.users.find(u => u.username === targetName);
+          if (target) {
+            state.currentUser = target;
+            savePersistedState();
+            enterAppAfterLogin();
+            showToast('Đang xem dưới quyền của @' + target.username);
+          }
+          return;
+        }
+
+        const delUsrBtn = e.target.closest('[data-del-user]');
+        if (delUsrBtn) {
+          const uname = delUsrBtn.getAttribute('data-del-user');
+          if (uname === 'admin') return;
+          state.users = state.users.filter(u => u.username !== uname);
+          savePersistedState();
+          renderAdminView();
+          showToast('Đã xóa tài khoản @' + uname);
+          return;
+        }
+
+        const presetBtn = e.target.closest('[data-preset]');
+        if (presetBtn) {
+          applyPermissionPreset(presetBtn.getAttribute('data-preset'));
+        }
+      });
+
+      document.addEventListener('change', (e) => {
+        if (e.target.classList.contains('edit-live-chk') || e.target.classList.contains('edit-drive-chk')) {
+          updateEditorSelectedCounts();
+        }
+        if (e.target.hasAttribute('data-mc-pick')) {
+          const picked = Array.from(document.querySelectorAll('[data-mc-pick]:checked')).map(el => el.getAttribute('data-mc-pick'));
+          if (picked.length > 0) {
+            state.playback.multiCamIds = picked;
+            renderMultiCamPlayback();
+          } else {
+            e.target.checked = true;
+          }
+        }
+      });
+
+      // Playback Selectors & Transport
+      document.getElementById('btnPlaybackMultiToggle').addEventListener('click', () => {
+        state.playback.isMultiCam = !state.playback.isMultiCam;
+        if (state.playback.isMultiCam) {
+          const clip = getCurrentPlaybackClip();
+          state.playback.multiCamMinute = clip ? clip.startMinute : 0;
+        }
+        renderPlaybackView();
+      });
+
+      document.getElementById('pbCameraSelect').addEventListener('change', (e) => {
+        state.playback.selectedCamId = e.target.value;
+        loadClipsForCurrentSelection().then(() => renderPlaybackView());
+      });
+
+      document.getElementById('pbMonthSelect').addEventListener('change', (e) => {
+        state.playback.selectedMonth = e.target.value;
+        renderPlaybackView();
+      });
+
+      document.getElementById('pbDaySelect').addEventListener('change', (e) => {
+        state.playback.selectedDayName = e.target.value;
+        loadClipsForCurrentSelection().then(() => renderPlaybackView());
+      });
+
+      document.getElementById('pbClipSlider').addEventListener('input', (e) => {
+        state.playback.currentOffsetSec = Number(e.target.value);
+        const vidA = document.getElementById('pbRealVideoA');
+        if (!vidA.classList.contains('hidden')) vidA.currentTime = state.playback.currentOffsetSec;
+        drawTimeline24h(false);
+      });
+
+      document.getElementById('btnPbPlayPause').addEventListener('click', () => {
+        state.playback.isPlaying = !state.playback.isPlaying;
+        const vidA = document.getElementById('pbRealVideoA');
+        if (!vidA.classList.contains('hidden')) {
+          if (state.playback.isPlaying) vidA.play().catch(() => {});
+          else vidA.pause();
+        }
+        renderSinglePlaybackControls();
+      });
+
+      document.getElementById('btnPbMute').addEventListener('click', () => {
+        state.playback.isMuted = !state.playback.isMuted;
+        document.getElementById('pbRealVideoA').muted = state.playback.isMuted;
+        renderSinglePlaybackControls();
+      });
+
+      document.getElementById('btnPbPrevClip').addEventListener('click', () => {
+        if (state.playback.currentClipIndex > 0) {
+          state.playback.currentClipIndex -= 1;
+          state.playback.currentOffsetSec = 0;
+          state.playback.selectedHour = getCurrentPlaybackClip().hour;
+          renderSinglePlaybackControls();
+          drawTimeline24h(true);
+        }
+      });
+
+      document.getElementById('btnPbNextClip').addEventListener('click', () => {
+        if (state.playback.currentClipIndex + 1 < state.playback.clips.length) {
+          state.playback.currentClipIndex += 1;
+          state.playback.currentOffsetSec = 0;
+          state.playback.selectedHour = getCurrentPlaybackClip().hour;
+          renderSinglePlaybackControls();
+          drawTimeline24h(true);
+        }
+      });
+
+      document.getElementById('btnPbBack15').addEventListener('click', () => {
+        scrubToDayMinute(getCurrentDayMinute() - 0.25);
+      });
+
+      document.getElementById('btnPbFwd15').addEventListener('click', () => {
+        scrubToDayMinute(getCurrentDayMinute() + 0.25);
+      });
+
+      document.getElementById('pbSpeedSelect').addEventListener('change', (e) => {
+        state.playback.playbackRate = Number(e.target.value);
+        document.getElementById('pbRealVideoA').playbackRate = state.playback.playbackRate;
+      });
+
+      document.getElementById('btnPbDownload').addEventListener('click', () => {
+        if (!state.currentUser || !state.currentUser.permissions.canDownload) {
+          showToast('Tài khoản không có quyền tải video', 'warn');
+          return;
+        }
+        const clip = getCurrentPlaybackClip();
+        if (!clip) return;
+        const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
+        if (gw && clip.streamUrl) {
+          const a = document.createElement('a');
+          a.href = (clip.streamUrl.startsWith('http') ? clip.streamUrl : (gw + clip.streamUrl)) + '&download=1';
+          a.download = clip.cameraId + '_' + clip.dayName + '_' + clip.fileName;
+          a.click();
+        } else {
+          showToast('Đã tạo yêu cầu tải clip ' + clip.clockLabel + ' (' + clip.fileName + ')');
+        }
+      });
+
+      document.getElementById('pbHourSelect').addEventListener('change', (e) => {
+        state.playback.selectedHour = Number(e.target.value);
+        const firstInHour = state.playback.clips.findIndex(c => c.hour === state.playback.selectedHour);
+        if (firstInHour !== -1) {
+          state.playback.currentClipIndex = firstInHour;
+          state.playback.currentOffsetSec = 0;
+        }
+        renderSinglePlaybackControls();
+        drawTimeline24h(true);
+      });
+
+      document.getElementById('pbMinuteSelect').addEventListener('change', (e) => {
+        const m = Number(e.target.value);
+        scrubToDayMinute(state.playback.selectedHour * 60 + m);
+      });
+
+      // Timeline 24h Drag / Scrubbing (Pointer Events)
+      const tlCanvas = document.getElementById('tlCanvas');
+      function pointerToMinute(ev) {
+        const rect = tlCanvas.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (ev.clientX - rect.left) / Math.max(1, rect.width)));
+        return ratio * 1440;
+      }
+      tlCanvas.addEventListener('pointerdown', (ev) => {
+        tlCanvas.setPointerCapture(ev.pointerId);
+        state.playback.isDraggingTimeline = true;
+        state.playback.dragDayMinute = pointerToMinute(ev);
+        document.getElementById('tlDragHint').classList.remove('hidden');
+        document.getElementById('tlDayClockText').textContent = formatDayMinuteHHMMSS(state.playback.dragDayMinute);
+        drawTimeline24h(false);
+      });
+      tlCanvas.addEventListener('pointermove', (ev) => {
+        if (!state.playback.isDraggingTimeline) return;
+        state.playback.dragDayMinute = pointerToMinute(ev);
+        document.getElementById('tlDayClockText').textContent = formatDayMinuteHHMMSS(state.playback.dragDayMinute);
+        drawTimeline24h(false);
+      });
+      function finishTimelineDrag(ev) {
+        if (!state.playback.isDraggingTimeline) return;
+        const target = pointerToMinute(ev);
+        state.playback.isDraggingTimeline = false;
+        document.getElementById('tlDragHint').classList.add('hidden');
+        scrubToDayMinute(target);
+      }
+      tlCanvas.addEventListener('pointerup', finishTimelineDrag);
+      tlCanvas.addEventListener('pointercancel', finishTimelineDrag);
+
+      // Multi-cam controls
+      document.getElementById('mcHourSelect').addEventListener('change', (e) => {
+        state.playback.selectedHour = Number(e.target.value);
+        renderMultiCamPlayback();
+      });
+      document.getElementById('mcMinuteSelect').addEventListener('change', (e) => {
+        state.playback.multiCamMinute = Number(e.target.value);
+        renderMultiCamPlayback();
+      });
+      document.getElementById('btnOpenMultiCamPicker').addEventListener('click', openMultiCamPickerModal);
+      document.getElementById('btnSelectAllMultiCam').addEventListener('click', () => {
+        state.playback.multiCamIds = getPermittedDriveCams(state.currentUser).map(c => c.id);
+        openMultiCamPickerModal();
+        renderMultiCamPlayback();
+      });
+      document.getElementById('btnCloseMultiCamModal').addEventListener('click', () => {
+        document.getElementById('multiCamModal').classList.add('hidden');
+      });
+
+      // Fullscreen modal
+      document.getElementById('btnPbFullscreen').addEventListener('click', () => openFullscreen('playback', null));
+      document.getElementById('btnCloseFullscreen').addEventListener('click', closeFullscreen);
+      document.getElementById('fsZoomSlider').addEventListener('input', (e) => {
+        state.fullscreen.zoom = Number(e.target.value);
+        document.getElementById('fsZoomLabel').textContent = state.fullscreen.zoom + '×';
+        document.getElementById('fsStage').style.transform = `scale(${state.fullscreen.zoom})`;
+      });
+
+      // Admin User Modal & System Config
+      document.getElementById('btnCreateNewUser').addEventListener('click', () => openUserEditor(null));
+      document.getElementById('btnCloseUserModal').addEventListener('click', () => document.getElementById('userEditorModal').classList.add('hidden'));
+      document.getElementById('btnCancelUserModal').addEventListener('click', () => document.getElementById('userEditorModal').classList.add('hidden'));
+      document.getElementById('btnSaveUserModal').addEventListener('click', saveUserFromModal);
+
+      document.getElementById('chkShowDemoAccountsLogin').addEventListener('change', (e) => {
+        state.showDemoQuickLogin = e.target.checked;
+        savePersistedState();
+      });
+
+      document.getElementById('btnExportEncryptedConfig').addEventListener('click', () => {
+        const exportPayload = JSON.stringify({ users: state.users }, null, 2);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(exportPayload).then(() => {
+            showToast('Đã sao chép JSON danh sách tài khoản & phân quyền');
+          }).catch(() => fallbackCopyText(exportPayload));
+        } else {
+          fallbackCopyText(exportPayload);
+        }
+      });
+
+      document.getElementById('btnSaveSystemConfig').addEventListener('click', () => {
+        state.config.gatewayUrl = document.getElementById('cfgGatewayUrl').value.trim();
+        state.config.necBaseUrl = document.getElementById('cfgNecBaseUrl').value.trim() || 'https://camera.ha-duongnt.io.vn';
+        state.config.haBaseUrl = document.getElementById('cfgHaBaseUrl').value.trim() || 'https://ha-duongnt.io.vn';
+        state.config.driveRootFolder = document.getElementById('cfgDriveFolder').value.trim();
+        state.config.driveApiKey = document.getElementById('cfgDriveApiKey').value.trim();
+        state.config.retentionDays = Number(document.getElementById('cfgRetentionDays').value || 0);
+        savePersistedState();
+        showToast('Đã lưu cấu hình kết nối hệ thống');
+      });
+
+      document.getElementById('btnSyncUsersToGateway').addEventListener('click', async () => {
+        const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
+        if (!gw) {
+          showToast('Hãy nhập Địa chỉ Backend API Gateway ở ô số 1 trước khi đồng bộ', 'warn');
+          return;
+        }
+        try {
+          const resp = await fetch(gw + '/api/admin/users', {
+            method: 'PUT',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer ' + state.jwtToken
+            },
+            body: JSON.stringify({ users: state.users, retentionDays: state.config.retentionDays })
+          });
+          if (!resp.ok) throw new Error('HTTP ' + resp.status);
+          showToast('Đã đồng bộ toàn bộ tài khoản & phân quyền lên Server Gateway!');
+        } catch (err) {
+          showToast('Chưa đồng bộ được tới Gateway (hãy đăng nhập qua Gateway bằng quyền admin)', 'err');
+        }
+      });
+
+      document.getElementById('btnClearClipCache').addEventListener('click', async () => {
+        try {
+          if ('caches' in window) {
+            await caches.delete('drivecam-clip-cache-v1');
+          }
+        } catch (e) {}
+        showToast('Đã xóa toàn bộ bộ đệm video trên thiết bị');
+      });
+    }
+
+    function fallbackCopyText(txt) {
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); } catch (e) {}
+      document.body.removeChild(ta);
+      showToast('Đã sao chép JSON phân quyền vào bộ nhớ tạm');
+    }
+
+    function openFullscreen(type, slotId) {
+      state.fullscreen.open = true;
+      state.fullscreen.type = type;
+      state.fullscreen.slotId = slotId;
+      state.fullscreen.zoom = 1;
+      document.getElementById('fsZoomSlider').value = '1';
+      document.getElementById('fsZoomLabel').textContent = '1×';
+      document.getElementById('fsStage').style.transform = 'scale(1)';
+
+      const fsCvs = document.getElementById('fsCanvas');
+      const fsIframe = document.getElementById('fsIframe');
+
+      if (type === 'live') {
+        const slot = NEC_LIVE_SLOTS.find(s => s.id === slotId) || NEC_LIVE_SLOTS[0];
+        document.getElementById('fsTitle').textContent = slot.name;
+        if (state.liveSourceMode === 'hud') {
+          fsIframe.classList.add('hidden');
+          fsIframe.src = 'about:blank';
+          fsCvs.classList.remove('hidden');
+        } else {
+          fsCvs.classList.add('hidden');
+          fsIframe.classList.remove('hidden');
+          fsIframe.src = buildLiveExternalUrl(slot);
+        }
+      } else {
+        const cam = DRIVE_CAMERAS.find(c => c.id === state.playback.selectedCamId) || DRIVE_CAMERAS[0];
+        document.getElementById('fsTitle').textContent = cam.name + ' • Xem lại';
+        fsIframe.classList.add('hidden');
+        fsIframe.src = 'about:blank';
+        fsCvs.classList.remove('hidden');
+      }
+
+      document.getElementById('fullscreenModal').classList.remove('hidden');
+      refreshIcons();
+    }
+
+    function closeFullscreen() {
+      state.fullscreen.open = false;
+      document.getElementById('fsIframe').src = 'about:blank';
+      document.getElementById('fullscreenModal').classList.add('hidden');
+    }
+
+    // Boot
+    window.addEventListener('DOMContentLoaded', () => {
+      loadPersistedState();
+      bindAllEvents();
+      renderAuthVisibility();
+      requestAnimationFrame(animationLoop);
+    });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

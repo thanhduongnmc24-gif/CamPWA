@@ -18,20 +18,53 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry_1.outputs.page_url || steps.deployment_retry_2.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup GitHub Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
-      - name: Upload PWA static artifact (web/)
-        uses: actions/upload-pages-artifact@v3
+      - name: Prepare static PWA directory
+        run: |
+          mkdir -p _site_out
+          if [ -f "web/index.html" ]; then
+            cp -r web/. _site_out/
+          else
+            cp -r index.html manifest.webmanifest sw.js icons _site_out/
+            touch _site_out/.nojekyll
+          fi
+
+      - name: Upload PWA artifact
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: './web'
+          path: './_site_out'
+
+      - name: Wait briefly for GitHub artifact indexing
+        run: sleep 5
 
       - name: Deploy to GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Retry deploy if artifact metadata lagged (attempt 2)
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 10
+
+      - name: Deploy to GitHub Pages (retry 1)
+        id: deployment_retry_1
+        if: steps.deployment.outcome == 'failure'
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+
+      - name: Retry deploy if artifact metadata lagged (attempt 3)
+        if: steps.deployment.outcome == 'failure' && steps.deployment_retry_1.outcome == 'failure'
+        run: sleep 20
+
+      - name: Deploy to GitHub Pages (retry 2)
+        id: deployment_retry_2
+        if: steps.deployment.outcome == 'failure' && steps.deployment_retry_1.outcome == 'failure'
+        uses: actions/deploy-pages@v5
