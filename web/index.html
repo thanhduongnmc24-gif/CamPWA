@@ -764,9 +764,9 @@
     <div class="flex-1 flex items-center justify-center overflow-hidden relative">
       <div id="fsStage" class="w-full max-w-5xl aspect-video transition-transform duration-150 origin-center flex items-center justify-center">
         <canvas id="fsCanvas" class="w-full h-full block"></canvas>
+        <video id="fsVideo" class="hidden w-full h-full object-contain bg-black" playsinline webkit-playsinline></video>
         <iframe id="fsIframe" title="Fullscreen Live Camera" class="hidden w-full h-full border-0 bg-black" allow="autoplay; fullscreen; picture-in-picture"></iframe>
       </div>
-      <div id="fsTapCatcher" class="hidden absolute inset-0 z-20"></div>
     </div>
   </div>
 
@@ -1424,22 +1424,23 @@
 
       if (!state.swapMode) {
         let hideTimer = null;
-        const tapCatcher = document.createElement('div');
-        tapCatcher.className = 'absolute inset-0 z-10';
         const showCardControls = () => {
           topBar.classList.remove('opacity-0', 'pointer-events-none');
           topBar.classList.add('opacity-100', 'pointer-events-auto');
-          tapCatcher.classList.add('hidden');
           if (hideTimer) clearTimeout(hideTimer);
           hideTimer = setTimeout(() => {
             topBar.classList.add('opacity-0', 'pointer-events-none');
             topBar.classList.remove('opacity-100', 'pointer-events-auto');
-            tapCatcher.classList.remove('hidden');
           }, 2000);
         };
-        tapCatcher.addEventListener('click', showCardControls);
-        topBar.addEventListener('click', showCardControls);
-        wrap.appendChild(tapCatcher);
+        // No blocking overlay: 1st tap goes directly to the camera iframe/canvas so camera opens on 1 tap!
+        wrap.addEventListener('pointerdown', showCardControls);
+        topBar.addEventListener('pointerdown', showCardControls);
+        const ifr = wrap.querySelector('iframe');
+        if (ifr) {
+          ifr.dataset.liveCardId = slot.id;
+          ifr._revealControls = showCardControls;
+        }
       }
 
       // Swap Mode Interactive Overlay
@@ -3687,7 +3688,7 @@
         pbSurface.addEventListener('click', showPbOverlayTemporarily);
       }
 
-      // Fullscreen modal (tap anywhere to reveal Close/Zoom controls for 2s, then auto-hide)
+      // Fullscreen modal (tap anywhere to reveal Close/Zoom controls for 2s, then auto-hide — no tap-blocking overlay!)
       document.getElementById('btnPbFullscreen').addEventListener('click', () => openFullscreen('playback', null));
       document.getElementById('btnCloseFullscreen').addEventListener('click', closeFullscreen);
       document.getElementById('fsZoomSlider').addEventListener('input', (e) => {
@@ -3696,8 +3697,20 @@
         document.getElementById('fsStage').style.transform = `scale(${state.fullscreen.zoom})`;
         revealFullscreenControls();
       });
-      document.getElementById('fsTapCatcher').addEventListener('click', revealFullscreenControls);
+      document.getElementById('fullscreenModal').addEventListener('pointerdown', revealFullscreenControls);
       document.getElementById('fsTopBar').addEventListener('pointerdown', revealFullscreenControls);
+      // Detect taps inside cross-origin camera iframes (window blur with activeElement === iframe)
+      window.addEventListener('blur', () => {
+        setTimeout(() => {
+          const ae = document.activeElement;
+          if (!ae || ae.tagName !== 'IFRAME') return;
+          if (ae.id === 'fsIframe' && state.fullscreen.open) {
+            revealFullscreenControls();
+          } else if (typeof ae._revealControls === 'function') {
+            ae._revealControls();
+          }
+        }, 0);
+      });
 
       // Admin User Modal & System Config
       document.getElementById('btnCreateNewUser').addEventListener('click', () => openUserEditor(null));
@@ -3896,22 +3909,24 @@
     }
 
     let fsHideTimer = null;
+    function hideFullscreenControls() {
+      const topBar = document.getElementById('fsTopBar');
+      if (topBar) {
+        topBar.classList.add('opacity-0', 'pointer-events-none');
+        topBar.classList.remove('opacity-100', 'pointer-events-auto');
+      }
+    }
+
     function revealFullscreenControls() {
       const topBar = document.getElementById('fsTopBar');
-      const catcher = document.getElementById('fsTapCatcher');
       if (topBar) {
         topBar.classList.remove('opacity-0', 'pointer-events-none');
         topBar.classList.add('opacity-100', 'pointer-events-auto');
       }
-      if (catcher) catcher.classList.add('hidden');
       if (fsHideTimer) clearTimeout(fsHideTimer);
       fsHideTimer = setTimeout(() => {
         if (!state.fullscreen.open) return;
-        if (topBar) {
-          topBar.classList.add('opacity-0', 'pointer-events-none');
-          topBar.classList.remove('opacity-100', 'pointer-events-auto');
-        }
-        if (catcher) catcher.classList.remove('hidden');
+        hideFullscreenControls();
       }, 2000);
     }
 
@@ -3925,38 +3940,87 @@
       document.getElementById('fsStage').style.transform = 'scale(1)';
 
       const fsCvs = document.getElementById('fsCanvas');
+      const fsVid = document.getElementById('fsVideo');
       const fsIframe = document.getElementById('fsIframe');
+      fsCvs.classList.add('hidden');
+      fsVid.classList.add('hidden');
+      fsIframe.classList.add('hidden');
+      try { fsVid.pause(); } catch (e) {}
+      fsVid.removeAttribute('src');
+      fsIframe.src = 'about:blank';
 
       if (type === 'live') {
         const slot = NEC_LIVE_SLOTS.find(s => s.id === slotId) || NEC_LIVE_SLOTS[0];
         document.getElementById('fsTitle').textContent = slot.name;
+        document.getElementById('fsSubtitle').textContent = 'LIVE';
         if (state.liveSourceMode === 'hud') {
-          fsIframe.classList.add('hidden');
-          fsIframe.src = 'about:blank';
           fsCvs.classList.remove('hidden');
         } else {
-          fsCvs.classList.add('hidden');
           fsIframe.classList.remove('hidden');
           fsIframe.src = buildLiveExternalUrl(slot);
         }
       } else {
         const cam = DRIVE_CAMERAS.find(c => c.id === state.playback.selectedCamId) || DRIVE_CAMERAS[0];
+        const clip = getCurrentPlaybackClip();
         document.getElementById('fsTitle').textContent = cam.name + ' • Xem lại';
-        fsIframe.classList.add('hidden');
-        fsIframe.src = 'about:blank';
-        fsCvs.classList.remove('hidden');
+        document.getElementById('fsSubtitle').textContent = clip ? (clip.dayName + ' • ' + clip.clockLabel) : 'Xem lại';
+
+        const prevFrame = document.getElementById('pbDrivePreviewFrame');
+        const activeVid = getActivePlaybackVideo();
+        if (prevFrame && !prevFrame.classList.contains('hidden') && clip && clip.id) {
+          // Real Google Drive H.264 Preview video in fullscreen
+          fsIframe.classList.remove('hidden');
+          fsIframe.src = 'https://drive.google.com/file/d/' + encodeURIComponent(clip.id) + '/preview';
+        } else if (activeVid && !activeVid.classList.contains('hidden') && activeVid.src) {
+          // Real MP4 Blob video in fullscreen (sync currentTime, rate, mute!)
+          const curTime = activeVid.currentTime || state.playback.currentOffsetSec || 0;
+          try { activeVid.pause(); } catch (e) {}
+          fsVid.classList.remove('hidden');
+          fsVid.src = activeVid.src;
+          fsVid.muted = state.playback.isMuted;
+          fsVid.playbackRate = state.playback.playbackRate;
+          fsVid.onloadedmetadata = () => {
+            if (curTime > 0.2 && curTime < (fsVid.duration || 9999)) {
+              try { fsVid.currentTime = curTime; } catch (e) {}
+            }
+            if (state.playback.isPlaying) fsVid.play().catch(() => {});
+          };
+          fsVid.load();
+        } else {
+          // Simulation fallback only when no real video is loaded
+          fsCvs.classList.remove('hidden');
+        }
       }
 
       document.getElementById('fullscreenModal').classList.remove('hidden');
-      revealFullscreenControls();
+      // Hide top bar immediately when viewing; tap screen to reveal for 2s
+      hideFullscreenControls();
       refreshIcons();
     }
 
     function closeFullscreen() {
+      const wasPlayback = state.fullscreen.type === 'playback';
+      const fsVid = document.getElementById('fsVideo');
+      const resumeTime = (wasPlayback && fsVid && !fsVid.classList.contains('hidden') && !isNaN(fsVid.currentTime))
+        ? fsVid.currentTime
+        : null;
+
       state.fullscreen.open = false;
       if (fsHideTimer) clearTimeout(fsHideTimer);
+      try { fsVid.pause(); } catch (e) {}
+      fsVid.removeAttribute('src');
+      fsVid.classList.add('hidden');
       document.getElementById('fsIframe').src = 'about:blank';
       document.getElementById('fullscreenModal').classList.add('hidden');
+
+      if (resumeTime !== null) {
+        state.playback.currentOffsetSec = resumeTime;
+        const activeVid = getActivePlaybackVideo();
+        if (activeVid && activeVid.src) {
+          try { activeVid.currentTime = resumeTime; } catch (e) {}
+          if (state.playback.isPlaying) activeVid.play().catch(() => {});
+        }
+      }
     }
 
     // Boot
