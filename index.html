@@ -364,8 +364,9 @@
                   <option value="4">4×</option>
                   <option value="8">8×</option>
                 </select>
-                <button type="button" id="btnPbDownload" class="p-1.5 rounded-full hover:bg-white/10 text-slate-200 transition" title="Tải đoạn video MP4 về máy">
-                  <i data-lucide="download" class="w-4 h-4"></i>
+                <button type="button" id="btnPbDownload" class="px-2.5 py-1.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-[11px] font-bold flex items-center gap-1 transition" title="Lưu đoạn video MP4 đang phát về máy">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                  <span>Lưu</span>
                 </button>
               </div>
             </div>
@@ -750,19 +751,18 @@
         <div id="fsSubtitle" class="text-xs font-mono-num text-cyan-300">LIVE</div>
       </div>
       <div class="flex items-center gap-2">
-        <div class="flex items-center gap-1.5 bg-white/10 px-3 py-1 rounded-full">
-          <span class="text-[11px] text-slate-300">Zoom</span>
-          <input id="fsZoomSlider" type="range" min="1" max="4" step="0.25" value="1" class="w-20" />
-          <span id="fsZoomLabel" class="text-xs font-mono-num font-bold text-cyan-300">1×</span>
-        </div>
+        <button type="button" id="btnFsDownload" class="hidden px-3 py-1.5 rounded-full bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 text-xs font-bold flex items-center gap-1.5">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Lưu video</span>
+        </button>
         <button type="button" id="btnCloseFullscreen" class="p-2 rounded-full bg-white/15 hover:bg-white/25 text-white">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
     </div>
 
-    <div class="flex-1 flex items-center justify-center overflow-hidden relative">
-      <div id="fsStage" class="w-full max-w-5xl aspect-video transition-transform duration-150 origin-center flex items-center justify-center">
+    <div id="fsViewport" class="flex-1 flex items-center justify-center overflow-hidden relative touch-none">
+      <div id="fsStage" class="w-full max-w-5xl aspect-video origin-center flex items-center justify-center will-change-transform">
         <canvas id="fsCanvas" class="w-full h-full block"></canvas>
         <video id="fsVideo" class="hidden w-full h-full object-contain bg-black" playsinline webkit-playsinline></video>
         <iframe id="fsIframe" title="Fullscreen Live Camera" class="hidden w-full h-full border-0 bg-black" allow="autoplay; fullscreen; picture-in-picture"></iframe>
@@ -3570,23 +3570,149 @@
         syncRealVideoIfConfigured(getCurrentPlaybackClip());
       });
 
-      document.getElementById('btnPbDownload').addEventListener('click', () => {
-        if (!state.currentUser || !state.currentUser.permissions.canDownload) {
-          showToast('Tài khoản không có quyền tải video', 'warn');
-          return;
+    async function saveCurrentPlaybackClipToDevice() {
+      if (!state.currentUser || !state.currentUser.permissions.canDownload) {
+        showToast('Tài khoản không có quyền tải video', 'warn');
+        return;
+      }
+      const clip = getCurrentPlaybackClip();
+      if (!clip || !clip.streamUrl) {
+        showToast('Chưa có đoạn video thực tế để lưu', 'warn');
+        return;
+      }
+      const safeClock = String(clip.clockLabel || 'clip').replace(/:/g, '-');
+      const fileName = 'DriveCam_' + clip.cameraId + '_' + clip.dayName + '_' + safeClock + '.mp4';
+      showToast('Đang chuẩn bị tệp MP4 ' + clip.clockLabel + '...');
+      try {
+        const blobUrl = await getPlayableClipBlobUrl(clip, false);
+        const blob = await (await fetch(blobUrl)).blob();
+        const mp4File = new File([blob], fileName, { type: 'video/mp4' });
+        // On iOS/Android PWA: native Share Sheet lets user tap "Lưu video" directly into Photos!
+        if (navigator.canShare && navigator.canShare({ files: [mp4File] })) {
+          try {
+            await navigator.share({ files: [mp4File], title: fileName });
+            showToast('Đã mở bảng lưu video ' + fileName);
+            return;
+          } catch (shareErr) {
+            if (shareErr && shareErr.name === 'AbortError') return;
+          }
         }
-        const clip = getCurrentPlaybackClip();
-        if (!clip) return;
+        // Desktop / fallback direct MP4 file download
+        const a = document.createElement('a');
+        a.href = blobUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('Đã lưu ' + fileName + ' về máy!');
+      } catch (err) {
+        // Fallback: open direct Drive download URL
         const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
-        if (clip.streamUrl && (clip.streamUrl.startsWith('http') || gw)) {
+        const url = clip.streamUrl.startsWith('http') ? clip.streamUrl : (gw ? (gw + clip.streamUrl + '&download=1') : '');
+        if (url) {
           const a = document.createElement('a');
-          a.href = clip.streamUrl.startsWith('http') ? clip.streamUrl : (gw + clip.streamUrl + '&download=1');
-          a.download = clip.cameraId + '_' + clip.dayName + '_' + clip.fileName;
+          a.href = url;
+          a.download = fileName;
           a.target = '_blank';
           a.click();
         } else {
-          showToast('Chưa có đường dẫn video thực tế cho clip ' + clip.clockLabel, 'warn');
+          showToast('Không thể lưu video: ' + (err && err.message ? err.message : 'lỗi tải'), 'err');
         }
+      }
+    }
+
+    function attachPinchZoom(container, getTargetEl) {
+      if (!container) return { reset: () => {} };
+      let scale = 1, tx = 0, ty = 0;
+      let startDist = 0, startScale = 1;
+      let isPanning = false, panStartX = 0, panStartY = 0, origTx = 0, origTy = 0;
+      let lastTapTs = 0;
+
+      function apply() {
+        const target = typeof getTargetEl === 'function' ? getTargetEl() : getTargetEl;
+        if (!target) return;
+        const maxX = ((scale - 1) * container.clientWidth) / 2;
+        const maxY = ((scale - 1) * container.clientHeight) / 2;
+        tx = Math.max(-maxX, Math.min(maxX, tx));
+        ty = Math.max(-maxY, Math.min(maxY, ty));
+        target.style.transform = scale <= 1.01
+          ? 'translate3d(0px, 0px, 0px) scale(1)'
+          : `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0px) scale(${scale.toFixed(3)})`;
+      }
+
+      function reset() {
+        scale = 1; tx = 0; ty = 0;
+        apply();
+      }
+
+      function dist(t1, t2) {
+        const dx = t1.clientX - t2.clientX;
+        const dy = t1.clientY - t2.clientY;
+        return Math.hypot(dx, dy);
+      }
+
+      container.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          e.preventDefault();
+          isPanning = false;
+          startDist = dist(e.touches[0], e.touches[1]);
+          startScale = scale;
+        } else if (e.touches.length === 1) {
+          const now = Date.now();
+          if (now - lastTapTs < 280 && scale > 1.05) {
+            e.preventDefault();
+            reset();
+            lastTapTs = 0;
+            return;
+          }
+          lastTapTs = now;
+          if (scale > 1.05) {
+            isPanning = true;
+            panStartX = e.touches[0].clientX;
+            panStartY = e.touches[0].clientY;
+            origTx = tx;
+            origTy = ty;
+          }
+        }
+      }, { passive: false });
+
+      container.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && startDist > 0) {
+          e.preventDefault();
+          const curDist = dist(e.touches[0], e.touches[1]);
+          scale = Math.max(1, Math.min(4.5, startScale * (curDist / startDist)));
+          if (scale <= 1.02) { scale = 1; tx = 0; ty = 0; }
+          apply();
+        } else if (e.touches.length === 1 && isPanning && scale > 1.05) {
+          e.preventDefault();
+          tx = origTx + (e.touches[0].clientX - panStartX);
+          ty = origTy + (e.touches[0].clientY - panStartY);
+          apply();
+        }
+      }, { passive: false });
+
+      container.addEventListener('touchend', (e) => {
+        if (e.touches.length < 2) startDist = 0;
+        if (e.touches.length === 0) isPanning = false;
+      });
+
+      // Desktop trackpad / mouse-wheel pinch zoom
+      container.addEventListener('wheel', (e) => {
+        if (!e.ctrlKey && scale <= 1.01) return;
+        e.preventDefault();
+        const delta = -e.deltaY * 0.004;
+        scale = Math.max(1, Math.min(4.5, scale * (1 + delta)));
+        if (scale <= 1.02) { scale = 1; tx = 0; ty = 0; }
+        apply();
+      }, { passive: false });
+
+      return { reset };
+    }
+
+      document.getElementById('btnPbDownload').addEventListener('click', saveCurrentPlaybackClipToDevice);
+      document.getElementById('btnFsDownload').addEventListener('click', () => {
+        revealFullscreenControls();
+        saveCurrentPlaybackClipToDevice();
       });
 
       document.getElementById('pbHourSelect').addEventListener('change', async (e) => {
@@ -3688,15 +3814,16 @@
         pbSurface.addEventListener('click', showPbOverlayTemporarily);
       }
 
-      // Fullscreen modal (tap anywhere to reveal Close/Zoom controls for 2s, then auto-hide — no tap-blocking overlay!)
+      // Pinch-to-zoom 2 fingers directly on inline Playback player & Fullscreen stage
+      window._fsPinchCtrl = attachPinchZoom(document.getElementById('fsViewport'), () => document.getElementById('fsStage'));
+      window._pbPinchCtrl = attachPinchZoom(document.getElementById('pbPlayerSurface'), () => {
+        const v = getActivePlaybackVideo();
+        return (v && !v.classList.contains('hidden')) ? v : document.getElementById('pbSimCanvas');
+      });
+
+      // Fullscreen modal (tap anywhere to reveal Close/Save controls for 2s, then auto-hide — no zoom buttons!)
       document.getElementById('btnPbFullscreen').addEventListener('click', () => openFullscreen('playback', null));
       document.getElementById('btnCloseFullscreen').addEventListener('click', closeFullscreen);
-      document.getElementById('fsZoomSlider').addEventListener('input', (e) => {
-        state.fullscreen.zoom = Number(e.target.value);
-        document.getElementById('fsZoomLabel').textContent = state.fullscreen.zoom + '×';
-        document.getElementById('fsStage').style.transform = `scale(${state.fullscreen.zoom})`;
-        revealFullscreenControls();
-      });
       document.getElementById('fullscreenModal').addEventListener('pointerdown', revealFullscreenControls);
       document.getElementById('fsTopBar').addEventListener('pointerdown', revealFullscreenControls);
       // Detect taps inside cross-origin camera iframes (window blur with activeElement === iframe)
@@ -3935,9 +4062,14 @@
       state.fullscreen.type = type;
       state.fullscreen.slotId = slotId;
       state.fullscreen.zoom = 1;
-      document.getElementById('fsZoomSlider').value = '1';
-      document.getElementById('fsZoomLabel').textContent = '1×';
-      document.getElementById('fsStage').style.transform = 'scale(1)';
+      if (window._fsPinchCtrl) window._fsPinchCtrl.reset();
+      document.getElementById('fsStage').style.transform = 'translate3d(0px, 0px, 0px) scale(1)';
+
+      const fsDlBtn = document.getElementById('btnFsDownload');
+      if (fsDlBtn) {
+        const canDl = type === 'playback' && state.currentUser && state.currentUser.permissions.canDownload;
+        fsDlBtn.classList.toggle('hidden', !canDl);
+      }
 
       const fsCvs = document.getElementById('fsCanvas');
       const fsVid = document.getElementById('fsVideo');
