@@ -270,81 +270,87 @@
       </section>
 
       <!-- ====== TAB 2: PLAYBACK VIEW (GOOGLE DRIVE TIMELINE 24H) ====== -->
-      <section id="tabPlayback" class="hidden playback-bg min-h-[calc(100dvh-8rem)] p-2.5 sm:p-4 space-y-3 rounded-b-2xl">
+      <section id="tabPlayback" class="hidden playback-bg min-h-[calc(100dvh-8rem)] p-2.5 sm:p-4 space-y-3 rounded-b-2xl max-w-2xl mx-auto">
         <!-- Single Row: Camera + Month + Day Selectors -->
-        <div class="grid grid-cols-3 gap-2">
-          <div class="relative">
-            <select id="pbCameraSelect" aria-label="Chọn Camera xem lại" class="w-full appearance-none pl-7 pr-6 py-2 rounded-xl bg-white/10 border border-slate-700/80 text-xs font-bold text-white focus:outline-none focus:border-cyan-400 truncate"></select>
-            <i data-lucide="video" class="w-3.5 h-3.5 text-cyan-400 absolute left-2.5 top-2.5 pointer-events-none"></i>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-2.5 pointer-events-none"></i>
+        <div class="grid grid-cols-12 gap-2">
+          <div class="relative col-span-5">
+            <select id="pbCameraSelect" aria-label="Chọn Camera xem lại" class="w-full appearance-none pl-8 pr-6 py-2 rounded-xl bg-[#18202c] border border-slate-700/70 text-xs font-bold text-white focus:outline-none focus:border-cyan-400 truncate"></select>
+            <i data-lucide="video" class="w-3.5 h-3.5 text-cyan-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           </div>
 
-          <div class="relative">
-            <select id="pbMonthSelect" aria-label="Chọn Tháng" class="w-full appearance-none pl-7 pr-6 py-2 rounded-xl bg-white/10 border border-slate-700/80 text-xs font-bold font-mono-num text-white focus:outline-none focus:border-emerald-400 truncate"></select>
-            <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-400 absolute left-2.5 top-2.5 pointer-events-none"></i>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-2.5 pointer-events-none"></i>
+          <div class="relative col-span-4">
+            <select id="pbMonthSelect" aria-label="Chọn Tháng" class="w-full appearance-none pl-7 pr-6 py-2 rounded-xl bg-[#18202c] border border-slate-700/70 text-xs font-bold font-mono-num text-white focus:outline-none focus:border-emerald-400 truncate"></select>
+            <i data-lucide="calendar" class="w-3.5 h-3.5 text-emerald-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           </div>
 
-          <div class="relative">
-            <select id="pbDaySelect" aria-label="Chọn Ngày" class="w-full appearance-none pl-3 pr-6 py-2 rounded-xl bg-emerald-500/25 border border-emerald-400/60 text-xs font-bold font-mono-num text-white focus:outline-none focus:border-emerald-300 truncate"></select>
-            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-emerald-200 absolute right-2 top-2.5 pointer-events-none"></i>
+          <div class="relative col-span-3">
+            <select id="pbDaySelect" aria-label="Chọn Ngày" class="w-full appearance-none pl-2.5 pr-6 py-2 rounded-xl bg-emerald-950/70 border border-emerald-500/60 text-xs font-bold font-mono-num text-emerald-100 focus:outline-none focus:border-emerald-300 truncate"></select>
+            <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-emerald-300 absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           </div>
         </div>
 
         <!-- SINGLE CAMERA PLAYER MODE -->
         <div id="pbSingleModeBox" class="space-y-3">
           <!-- 16:9 Player Surface -->
-          <div class="relative w-full aspect-video bg-black rounded-2xl overflow-hidden border border-slate-800 shadow-2xl">
+          <div class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-slate-800/80 shadow-2xl">
             <canvas id="pbSimCanvas" class="w-full h-full block"></canvas>
             <video id="pbRealVideoA" class="hidden w-full h-full object-contain bg-black" playsinline></video>
             <video id="pbRealVideoB" class="hidden w-full h-full object-contain bg-black" playsinline></video>
 
-            <!-- Top Overlay: Only Clock Timestamp & Fullscreen Button -->
+            <!-- Top Overlay: Clean Clock Timestamp & Fullscreen Button -->
             <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
               <div class="flex items-center gap-1.5">
-                <span id="pbClockOverlay" class="px-2.5 py-1 rounded-full bg-black/70 text-white font-mono-num text-xs font-bold border border-white/10">00:00:00</span>
-                <span id="pbSourceBadge" class="px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 text-[10px] font-semibold border border-cyan-400/30">Đệm 0ms</span>
+                <span id="pbClockOverlay" class="px-3 py-1 rounded-full bg-black/70 text-white font-mono-num text-xs font-bold">00:00:00</span>
+                <span id="pbSourceBadge" class="hidden">Đệm 0ms</span>
               </div>
-              <button type="button" id="btnPbFullscreen" class="pointer-events-auto p-2 rounded-full bg-black/70 hover:bg-black text-white border border-white/15 transition" title="Toàn màn hình & Thu phóng">
+              <button type="button" id="btnPbFullscreen" class="pointer-events-auto w-8 h-8 rounded-full bg-black/65 hover:bg-black/90 text-white flex items-center justify-center transition" title="Toàn màn hình & Thu phóng">
                 <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
 
             <!-- Loading Spinner -->
             <div id="pbSpinner" class="hidden absolute inset-0 flex items-center justify-center bg-black/45">
-              <div class="w-10 h-10 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin"></div>
+              <div class="w-9 h-9 rounded-full border-2 border-cyan-400 border-t-transparent animate-spin"></div>
             </div>
           </div>
 
-          <!-- Transport Controls & Scrub Bar -->
-          <div class="glass-card rounded-2xl p-3 space-y-2.5">
+          <!-- Clean Scrub Bar & Transport Controls (iOS DriveCam Style) -->
+          <div class="px-0.5 space-y-2.5">
             <div class="flex items-center gap-2.5">
-              <span id="pbCurrentSecLabel" class="text-[11px] font-mono-num text-slate-400 w-11">00:00</span>
-              <input id="pbClipSlider" type="range" min="0" max="60" step="0.2" value="0" class="flex-1 h-1.5 rounded-lg cursor-pointer" />
-              <span id="pbDurationSecLabel" class="text-[11px] font-mono-num text-slate-400 w-11 text-right">01:00</span>
+              <span id="pbCurrentSecLabel" class="text-[11px] font-mono-num text-slate-400 w-10">00:00</span>
+              <input id="pbClipSlider" type="range" min="0" max="180" step="0.2" value="0" class="flex-1 h-1 rounded-lg cursor-pointer accent-white" />
+              <span id="pbDurationSecLabel" class="text-[11px] font-mono-num text-slate-400 w-10 text-right">03:00</span>
             </div>
 
-            <div class="flex items-center justify-between gap-2">
-              <button type="button" id="btnPbMute" class="p-2 rounded-xl bg-white/5 hover:bg-white/10 text-cyan-300 transition" title="Bật/Tắt tiếng">
-                <i data-lucide="volume-2" class="w-4 h-4"></i>
+            <div class="flex items-center justify-between gap-1">
+              <button type="button" id="btnPbMute" class="p-2 rounded-full hover:bg-white/10 text-cyan-400 transition" title="Bật/Tắt tiếng">
+                <i data-lucide="volume-2" class="w-5 h-5"></i>
               </button>
 
-              <div class="flex items-center gap-2 sm:gap-4">
-                <button type="button" id="btnPbPrevClip" class="p-2 rounded-xl hover:bg-white/10 text-white transition" title="Đoạn trước">
-                  <i data-lucide="skip-back" class="w-4 h-4"></i>
+              <div class="flex items-center gap-2.5 sm:gap-4">
+                <button type="button" id="btnPbPrevClip" class="p-1.5 rounded-full hover:bg-white/10 text-white transition" title="Đoạn trước">
+                  <i data-lucide="skip-back" class="w-4 h-4 fill-current"></i>
                 </button>
-                <button type="button" id="btnPbBack15" class="px-2 py-1.5 rounded-xl hover:bg-white/10 text-xs font-bold font-mono-num text-slate-200 transition">-15s</button>
-                <button type="button" id="btnPbPlayPause" class="w-11 h-11 rounded-full bg-cyan-400 hover:bg-cyan-300 text-slate-950 flex items-center justify-center shadow-lg shadow-cyan-500/25 transition" title="Phát / Tạm dừng">
-                  <i data-lucide="pause" class="w-5 h-5"></i>
+                <button type="button" id="btnPbBack15" class="relative p-1.5 rounded-full hover:bg-white/10 text-white transition flex items-center justify-center" title="Lùi 15 giây">
+                  <i data-lucide="rotate-ccw" class="w-5 h-5"></i>
+                  <span class="absolute text-[8px] font-extrabold font-mono-num mt-0.5">15</span>
                 </button>
-                <button type="button" id="btnPbFwd15" class="px-2 py-1.5 rounded-xl hover:bg-white/10 text-xs font-bold font-mono-num text-slate-200 transition">+15s</button>
-                <button type="button" id="btnPbNextClip" class="p-2 rounded-xl hover:bg-white/10 text-white transition" title="Đoạn tiếp">
-                  <i data-lucide="skip-forward" class="w-4 h-4"></i>
+                <button type="button" id="btnPbPlayPause" class="w-10 h-10 rounded-full bg-sky-400 hover:bg-sky-300 text-slate-950 flex items-center justify-center shadow-lg shadow-sky-500/25 transition" title="Phát / Tạm dừng">
+                  <i data-lucide="pause" class="w-5 h-5 fill-current"></i>
+                </button>
+                <button type="button" id="btnPbFwd15" class="relative p-1.5 rounded-full hover:bg-white/10 text-white transition flex items-center justify-center" title="Tua 15 giây">
+                  <i data-lucide="rotate-cw" class="w-5 h-5"></i>
+                  <span class="absolute text-[8px] font-extrabold font-mono-num mt-0.5">15</span>
+                </button>
+                <button type="button" id="btnPbNextClip" class="p-1.5 rounded-full hover:bg-white/10 text-white transition" title="Đoạn tiếp">
+                  <i data-lucide="skip-forward" class="w-4 h-4 fill-current"></i>
                 </button>
               </div>
 
               <div class="flex items-center gap-1.5">
-                <select id="pbSpeedSelect" aria-label="Tốc độ phát" class="px-2 py-1.5 rounded-full bg-white/10 border border-slate-700 text-xs font-bold text-white focus:outline-none">
+                <select id="pbSpeedSelect" aria-label="Tốc độ phát" class="px-2.5 py-1 rounded-full bg-[#1a2230] border border-slate-700/80 text-xs font-bold text-white focus:outline-none">
                   <option value="0.5">0.5×</option>
                   <option value="1" selected>1×</option>
                   <option value="1.5">1.5×</option>
@@ -352,44 +358,41 @@
                   <option value="4">4×</option>
                   <option value="8">8×</option>
                 </select>
-                <button type="button" id="btnPbDownload" class="p-2 rounded-xl bg-white/10 hover:bg-cyan-500/25 text-cyan-300 transition" title="Tải đoạn video MP4 về máy">
+                <button type="button" id="btnPbDownload" class="p-1.5 rounded-full hover:bg-white/10 text-slate-200 transition" title="Tải đoạn video MP4 về máy">
                   <i data-lucide="download" class="w-4 h-4"></i>
                 </button>
               </div>
             </div>
           </div>
 
-          <!-- 24-HOUR INTERACTIVE TIMELINE (DriveTimelineView Port) -->
-          <div class="rounded-2xl bg-[#161c26] border border-slate-800 p-3 space-y-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
-                <span id="tlDayClockText" class="text-xs sm:text-sm font-bold font-mono-num text-white">16:00:00</span>
-                <span id="tlDragHint" class="text-[11px] text-cyan-300 hidden">(Thả tay để phát)</span>
-              </div>
-              <div class="flex items-center gap-1">
-                <button type="button" data-tl-zoom="1" class="tl-zoom-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-white">1×</button>
-                <button type="button" data-tl-zoom="2" class="tl-zoom-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-cyan-500 text-slate-950">2×</button>
-                <button type="button" data-tl-zoom="4" class="tl-zoom-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white/10 text-white">4×</button>
-              </div>
+          <!-- 24-HOUR INTERACTIVE TIMELINE (Clean iOS DriveTimelineView Style) -->
+          <div class="relative rounded-xl bg-[#181f2a] border border-white/5 overflow-hidden">
+            <div id="tlDragHint" class="hidden absolute top-1 left-1/2 -translate-x-1/2 z-10 px-2.5 py-0.5 rounded-full bg-black/85 border border-cyan-400/50 text-[11px] font-mono-num font-bold text-cyan-300 pointer-events-none">
+              <span id="tlDayClockText">00:00:00</span>
             </div>
-
-            <div id="tlScrollWrap" class="overflow-x-auto no-scrollbar rounded-xl bg-white/5 border border-white/5 relative select-none">
-              <canvas id="tlCanvas" height="58" class="block cursor-ew-resize"></canvas>
+            <div id="tlScrollWrap" class="overflow-x-auto no-scrollbar relative select-none">
+              <canvas id="tlCanvas" height="62" class="block cursor-ew-resize"></canvas>
             </div>
           </div>
 
-          <!-- Hour + Minute Quick Jump + Clips Grid -->
+          <!-- Hour + Minute Quick Jump + Clips Grid (3-Column iOS Style) -->
           <div class="space-y-2.5">
             <div class="flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
-                <select id="pbHourSelect" aria-label="Chọn giờ" class="px-3 py-1.5 rounded-xl bg-white/10 border border-slate-700 text-xs font-bold font-mono-num text-white focus:outline-none"></select>
-                <select id="pbMinuteSelect" aria-label="Chọn phút" class="px-3 py-1.5 rounded-xl bg-white/10 border border-slate-700 text-xs font-bold font-mono-num text-white focus:outline-none"></select>
+                <div class="relative">
+                  <select id="pbHourSelect" aria-label="Chọn giờ" class="appearance-none pl-8 pr-7 py-2 rounded-xl bg-[#18202c] border border-slate-700/70 text-xs font-bold font-mono-num text-white focus:outline-none focus:border-cyan-400"></select>
+                  <i data-lucide="clock" class="w-3.5 h-3.5 text-sky-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
+                <div class="relative">
+                  <select id="pbMinuteSelect" aria-label="Chọn phút" class="appearance-none pl-3 pr-7 py-2 rounded-xl bg-[#18202c] border border-slate-700/70 text-xs font-bold font-mono-num text-white focus:outline-none focus:border-cyan-400"></select>
+                  <i data-lucide="chevron-down" class="w-3.5 h-3.5 text-slate-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                </div>
               </div>
-              <span id="pbHourClipCount" class="text-xs text-slate-400 font-medium">20 đoạn</span>
+              <span id="pbHourClipCount" class="text-xs text-slate-400 font-medium">0 đoạn</span>
             </div>
 
-            <div id="pbClipsGrid" class="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 gap-2"></div>
+            <div id="pbClipsGrid" class="grid grid-cols-3 gap-2"></div>
           </div>
         </div>
 
@@ -507,10 +510,16 @@
             <div id="adminUsersList" class="space-y-2"></div>
 
             <div class="pt-2.5 border-t border-slate-800/90 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <label class="inline-flex items-center gap-2 cursor-pointer text-slate-300">
-                <input type="checkbox" id="chkShowDemoAccountsLogin" class="rounded accent-cyan-400" checked />
-                <span>Hiện nút tài khoản mẫu khi đăng nhập</span>
-              </label>
+              <div class="flex flex-col gap-1.5">
+                <label class="inline-flex items-center gap-2 cursor-pointer text-slate-300">
+                  <input type="checkbox" id="chkShowDemoAccountsLogin" class="rounded accent-cyan-400" checked />
+                  <span>Hiện nút tài khoản mẫu khi đăng nhập</span>
+                </label>
+                <label class="inline-flex items-center gap-2 cursor-pointer text-emerald-300/90">
+                  <input type="checkbox" id="chkIncludeDriveKeyExport" class="rounded accent-emerald-400" checked />
+                  <span>Kèm API Key trong users-config.json (máy khác không cần nhập lại)</span>
+                </label>
+              </div>
               <button type="button" id="btnDownloadUsersConfigJson" class="px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-200 font-bold text-xs flex items-center gap-1.5">
                 <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
                 <span>Xuất users-config.json</span>
@@ -935,6 +944,8 @@
         selectedMonth: '',
         selectedDayName: '',
         selectedHour: 16,
+        hourFolderMap: {},
+        loadedHours: new Set(),
         clips: [],
         currentClipIndex: 0,
         currentOffsetSec: 0,
@@ -1785,10 +1796,41 @@
       });
     }
 
+    async function ensureHourLoaded(hour) {
+      const h = Number(hour);
+      if (isNaN(h)) return;
+      const folderId = state.playback.hourFolderMap && state.playback.hourFolderMap[h];
+      if (!folderId || (state.playback.loadedHours && state.playback.loadedHours.has(h))) return;
+      const camId = state.playback.selectedCamId;
+      const dayName = state.playback.selectedDayName;
+      try {
+        document.getElementById('pbSpinner').classList.remove('hidden');
+        const vf = await queryGoogleDriveFiles("'" + folderId + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
+        if (state.playback.selectedCamId !== camId || state.playback.selectedDayName !== dayName) return;
+        const newClips = parseHourClipsFromDriveItems(vf, camId, dayName, h);
+        state.playback.loadedHours.add(h);
+        const existingIds = new Set(state.playback.clips.map(c => c.id));
+        const toAdd = newClips.filter(c => !existingIds.has(c.id));
+        if (toAdd.length > 0) {
+          const activeId = getCurrentPlaybackClip()?.id;
+          state.playback.clips = state.playback.clips.concat(toAdd).sort((a, b) => a.dayStartMinute - b.dayStartMinute);
+          if (activeId) {
+            const newIdx = state.playback.clips.findIndex(c => c.id === activeId);
+            if (newIdx !== -1) state.playback.currentClipIndex = newIdx;
+          }
+        }
+      } catch (err) {
+      } finally {
+        document.getElementById('pbSpinner').classList.add('hidden');
+      }
+    }
+
     async function loadClipsForCurrentSelection() {
       const camId = state.playback.selectedCamId;
       const dayStr = state.playback.selectedDayName;
       if (!camId || !dayStr) return;
+      state.playback.hourFolderMap = {};
+      state.playback.loadedHours = new Set();
 
       // 1. Secure Server Gateway Mode (Cloudflare Worker / Docker HA Backend)
       const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
@@ -1860,9 +1902,11 @@
                 .filter(x => !isNaN(x.h) && x.h >= 0 && x.h <= 23)
                 .sort((a, b) => a.h - b.h);
               if (parsedHours.length > 0) {
+                parsedHours.forEach(ph => { state.playback.hourFolderMap[ph.h] = ph.folder.id; });
                 const latestPh = parsedHours[parsedHours.length - 1];
                 const latestFiles = await queryGoogleDriveFiles("'" + latestPh.folder.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
                 const latestClips = parseHourClipsFromDriveItems(latestFiles, camId, targetDay.name, latestPh.h);
+                state.playback.loadedHours.add(latestPh.h);
                 document.getElementById('pbSpinner').classList.add('hidden');
                 state.playback.clips = latestClips;
                 if (latestClips.length > 0) {
@@ -1871,25 +1915,46 @@
                   state.playback.selectedHour = latestPh.h;
                 }
                 document.getElementById('pbSourceBadge').textContent = 'Google Drive';
-                // Background index older hours onto 24h Timeline without blocking playback!
-                const olderHours = parsedHours.slice(0, -1);
+                // Background index older hours in parallel batches of 4 so 24h timeline fills in ~1-2s!
+                const olderHours = parsedHours.slice(0, -1).reverse();
                 if (olderHours.length > 0) {
                   (async () => {
-                    let olderClips = [];
-                    for (const ph of olderHours) {
+                    const batchSize = 4;
+                    for (let i = 0; i < olderHours.length; i += batchSize) {
                       if (state.playback.selectedCamId !== camId || state.playback.selectedDayName !== targetDay.name) return;
-                      try {
-                        const vf = await queryGoogleDriveFiles("'" + ph.folder.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
-                        olderClips = olderClips.concat(parseHourClipsFromDriveItems(vf, camId, targetDay.name, ph.h));
-                      } catch (err) {}
-                    }
-                    if (state.playback.selectedCamId === camId && state.playback.selectedDayName === targetDay.name) {
-                      const activeId = getCurrentPlaybackClip()?.id;
-                      state.playback.clips = olderClips.concat(latestClips).sort((a, b) => a.dayStartMinute - b.dayStartMinute);
-                      const newIdx = activeId ? state.playback.clips.findIndex(c => c.id === activeId) : (state.playback.clips.length - 1);
-                      if (newIdx !== -1) state.playback.currentClipIndex = newIdx;
-                      if (state.activeTab === 'playback') renderSinglePlaybackControls();
-                      drawTimeline24h(false);
+                      const batch = olderHours.slice(i, i + batchSize).filter(ph => !state.playback.loadedHours.has(ph.h));
+                      if (!batch.length) continue;
+                      const results = await Promise.all(batch.map(async (ph) => {
+                        try {
+                          const vf = await queryGoogleDriveFiles("'" + ph.folder.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
+                          return { h: ph.h, clips: parseHourClipsFromDriveItems(vf, camId, targetDay.name, ph.h) };
+                        } catch (err) {
+                          return { h: ph.h, clips: [] };
+                        }
+                      }));
+                      if (state.playback.selectedCamId !== camId || state.playback.selectedDayName !== targetDay.name) return;
+                      const existingIds = new Set(state.playback.clips.map(c => c.id));
+                      let addedAny = false;
+                      results.forEach(r => {
+                        state.playback.loadedHours.add(r.h);
+                        r.clips.forEach(c => {
+                          if (!existingIds.has(c.id)) {
+                            existingIds.add(c.id);
+                            state.playback.clips.push(c);
+                            addedAny = true;
+                          }
+                        });
+                      });
+                      if (addedAny) {
+                        const activeId = getCurrentPlaybackClip()?.id;
+                        state.playback.clips.sort((a, b) => a.dayStartMinute - b.dayStartMinute);
+                        if (activeId) {
+                          const newIdx = state.playback.clips.findIndex(c => c.id === activeId);
+                          if (newIdx !== -1) state.playback.currentClipIndex = newIdx;
+                        }
+                        if (state.activeTab === 'playback') renderSinglePlaybackControls();
+                        drawTimeline24h(false);
+                      }
                     }
                   })();
                 }
@@ -2008,19 +2073,14 @@
 
       // Play/Pause & Mute buttons
       const playBtn = document.getElementById('btnPbPlayPause');
-      playBtn.innerHTML = `<i data-lucide="${state.playback.isPlaying ? 'pause' : 'play'}" class="w-5 h-5"></i>`;
+      playBtn.innerHTML = `<i data-lucide="${state.playback.isPlaying ? 'pause' : 'play'}" class="w-5 h-5 fill-current"></i>`;
       const muteBtn = document.getElementById('btnPbMute');
-      muteBtn.innerHTML = `<i data-lucide="${state.playback.isMuted ? 'volume-x' : 'volume-2'}" class="w-4 h-4 ${state.playback.isMuted ? 'text-slate-400' : 'text-cyan-300'}"></i>`;
+      muteBtn.innerHTML = `<i data-lucide="${state.playback.isMuted ? 'volume-x' : 'volume-2'}" class="w-5 h-5 ${state.playback.isMuted ? 'text-slate-400' : 'text-sky-400'}"></i>`;
 
-      // Zoom buttons state
-      document.querySelectorAll('.tl-zoom-btn').forEach(btn => {
-        const z = Number(btn.getAttribute('data-tl-zoom'));
-        btn.className = 'tl-zoom-btn px-2.5 py-0.5 rounded-full text-[11px] font-bold transition ' +
-          (z === state.playback.timelineZoom ? 'bg-cyan-400 text-slate-950' : 'bg-white/10 text-white hover:bg-white/20');
-      });
-
-      // Available hours dropdown
-      const availHours = Array.from(new Set(state.playback.clips.map(c => c.hour))).sort((a, b) => a - b);
+      // Available hours dropdown (combine ALL Drive hour folders + loaded clips so user can jump immediately)
+      const folderHours = Object.keys(state.playback.hourFolderMap || {}).map(Number).filter(n => !isNaN(n));
+      const clipHours = state.playback.clips.map(c => c.hour);
+      const availHours = Array.from(new Set(folderHours.concat(clipHours))).sort((a, b) => a - b);
       if (availHours.length && !availHours.includes(state.playback.selectedHour)) {
         state.playback.selectedHour = availHours[availHours.length - 1];
       }
@@ -2029,29 +2089,38 @@
         `<option value="${h}" ${h === state.playback.selectedHour ? 'selected' : ''}>${String(h).padStart(2, '0')} giờ</option>`
       ).join('');
 
-      const curMinute = clip ? clip.startMinute : 0;
-      const minSel = document.getElementById('pbMinuteSelect');
-      let minHtml = '';
-      for (let m = 0; m < 60; m++) {
-        minHtml += `<option value="${m}" ${m === curMinute ? 'selected' : ''}>Phút ${String(m).padStart(2, '0')}</option>`;
-      }
-      minSel.innerHTML = minHtml;
-
       const hourClips = state.playback.clips.filter(c => c.hour === state.playback.selectedHour);
+      const curMinute = (clip && clip.hour === state.playback.selectedHour)
+        ? clip.startMinute
+        : (hourClips.length ? hourClips[0].startMinute : 0);
+      const minSel = document.getElementById('pbMinuteSelect');
+      const availMins = hourClips.length
+        ? Array.from(new Set(hourClips.map(c => c.startMinute))).sort((a, b) => a - b)
+        : Array.from({ length: 60 }, (_, i) => i);
+      minSel.innerHTML = availMins.map(m =>
+        `<option value="${m}" ${m === curMinute ? 'selected' : ''}>Phút ${String(m).padStart(2, '0')}</option>`
+      ).join('');
+
       document.getElementById('pbHourClipCount').textContent = hourClips.length + ' đoạn';
 
       const grid = document.getElementById('pbClipsGrid');
-      grid.innerHTML = hourClips.map(c => {
-        const active = clip && clip.id === c.id;
-        return `
-          <button type="button" data-clip-id="${c.id}" class="px-2 py-2.5 rounded-xl border text-xs font-mono-num font-bold flex items-center justify-center gap-1.5 transition ${
-            active ? 'bg-cyan-500/25 border-cyan-400 text-white shadow' : 'bg-white/5 border-transparent hover:bg-white/10 text-slate-200'
-          }">
-            <span class="w-1.5 h-1.5 rounded-full ${active ? 'bg-cyan-400' : 'bg-slate-500'}"></span>
-            <span>${c.clockLabel}</span>
-          </button>
-        `;
-      }).join('');
+      if (hourClips.length === 0 && state.playback.hourFolderMap && state.playback.hourFolderMap[state.playback.selectedHour]) {
+        grid.innerHTML = `<div class="col-span-3 text-center py-4 text-xs text-slate-400">Đang tải các đoạn trong ${String(state.playback.selectedHour).padStart(2, '0')} giờ...</div>`;
+      } else {
+        grid.innerHTML = hourClips.map(c => {
+          const active = clip && clip.id === c.id;
+          return `
+            <button type="button" data-clip-id="${c.id}" class="px-2 py-2.5 rounded-xl border text-xs font-mono-num font-bold flex items-center justify-center gap-1.5 transition ${
+              active
+                ? 'bg-cyan-500/20 border-cyan-400/75 text-white shadow-sm'
+                : 'bg-[#151c28] border-white/5 hover:bg-[#1c2536] text-slate-200'
+            }">
+              <i data-lucide="${active ? 'play' : 'clock'}" class="w-3.5 h-3.5 ${active ? 'text-sky-400 fill-current' : 'text-slate-400'}"></i>
+              <span>${c.clockLabel}</span>
+            </button>
+          `;
+        }).join('');
+      }
 
       // If connected to real Gateway stream URL, load HTML5 video
       syncRealVideoIfConfigured(clip);
@@ -2094,9 +2163,29 @@
         if (vidA.getAttribute('data-loaded-url') !== fullUrl) {
           vidA.setAttribute('data-loaded-url', fullUrl);
           vidA.src = fullUrl;
+          vidA.onloadedmetadata = () => {
+            if (isFinite(vidA.duration) && vidA.duration > 1) {
+              clip.durationSeconds = Math.round(vidA.duration);
+              document.getElementById('pbClipSlider').max = String(clip.durationSeconds);
+              document.getElementById('pbDurationSecLabel').textContent = formatClockMMSS(clip.durationSeconds);
+            }
+            if (state.playback.currentOffsetSec > 0.5 && state.playback.currentOffsetSec < (vidA.duration || 9999)) {
+              try { vidA.currentTime = state.playback.currentOffsetSec; } catch (e) {}
+            }
+            vidA.playbackRate = state.playback.playbackRate;
+            vidA.muted = state.playback.isMuted;
+            if (state.playback.isPlaying) vidA.play().catch(() => {});
+          };
           vidA.playbackRate = state.playback.playbackRate;
           vidA.muted = state.playback.isMuted;
           if (state.playback.isPlaying) vidA.play().catch(() => {});
+        } else {
+          if (Math.abs((vidA.currentTime || 0) - state.playback.currentOffsetSec) > 1.2) {
+            try { vidA.currentTime = state.playback.currentOffsetSec; } catch (e) {}
+          }
+          vidA.playbackRate = state.playback.playbackRate;
+          vidA.muted = state.playback.isMuted;
+          if (state.playback.isPlaying && vidA.paused) vidA.play().catch(() => {});
         }
       } else {
         vidA.pause();
@@ -2105,8 +2194,12 @@
       }
     }
 
-    function scrubToDayMinute(targetMinute) {
+    async function scrubToDayMinute(targetMinute) {
       const clamped = Math.max(0, Math.min(1439.9, targetMinute));
+      const targetHour = Math.floor(clamped / 60);
+      if (state.playback.hourFolderMap && state.playback.hourFolderMap[targetHour] && !state.playback.loadedHours.has(targetHour)) {
+        await ensureHourLoaded(targetHour);
+      }
       const clips = state.playback.clips;
       if (!clips.length) return;
 
@@ -3086,30 +3179,46 @@
         const clip = getCurrentPlaybackClip();
         if (!clip) return;
         const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
-        if (gw && clip.streamUrl) {
+        if (clip.streamUrl && (clip.streamUrl.startsWith('http') || gw)) {
           const a = document.createElement('a');
-          a.href = (clip.streamUrl.startsWith('http') ? clip.streamUrl : (gw + clip.streamUrl)) + '&download=1';
+          a.href = clip.streamUrl.startsWith('http') ? clip.streamUrl : (gw + clip.streamUrl + '&download=1');
           a.download = clip.cameraId + '_' + clip.dayName + '_' + clip.fileName;
+          a.target = '_blank';
           a.click();
         } else {
-          showToast('Đã tạo yêu cầu tải clip ' + clip.clockLabel + ' (' + clip.fileName + ')');
+          showToast('Chưa có đường dẫn video thực tế cho clip ' + clip.clockLabel, 'warn');
         }
       });
 
-      document.getElementById('pbHourSelect').addEventListener('change', (e) => {
-        state.playback.selectedHour = Number(e.target.value);
-        const firstInHour = state.playback.clips.findIndex(c => c.hour === state.playback.selectedHour);
+      document.getElementById('pbHourSelect').addEventListener('change', async (e) => {
+        const chosenHour = Number(e.target.value);
+        state.playback.selectedHour = chosenHour;
+        renderSinglePlaybackControls();
+        await ensureHourLoaded(chosenHour);
+        const firstInHour = state.playback.clips.findIndex(c => c.hour === chosenHour);
         if (firstInHour !== -1) {
           state.playback.currentClipIndex = firstInHour;
           state.playback.currentOffsetSec = 0;
+          state.playback.isPlaying = true;
         }
         renderSinglePlaybackControls();
         drawTimeline24h(true);
       });
 
-      document.getElementById('pbMinuteSelect').addEventListener('change', (e) => {
+      document.getElementById('pbMinuteSelect').addEventListener('change', async (e) => {
         const m = Number(e.target.value);
-        scrubToDayMinute(state.playback.selectedHour * 60 + m);
+        const h = state.playback.selectedHour;
+        await ensureHourLoaded(h);
+        const exactInHour = state.playback.clips.findIndex(c => c.hour === h && c.startMinute === m);
+        if (exactInHour !== -1) {
+          state.playback.currentClipIndex = exactInHour;
+          state.playback.currentOffsetSec = 0;
+          state.playback.isPlaying = true;
+          renderSinglePlaybackControls();
+          drawTimeline24h(true);
+        } else {
+          scrubToDayMinute(h * 60 + m);
+        }
       });
 
       // Timeline 24h Drag / Scrubbing (Pointer Events)
@@ -3234,16 +3343,21 @@
       document.getElementById('btnDownloadUsersConfigJson').addEventListener('click', () => {
         state.config.configVersion = Date.now();
         savePersistedState();
+        const includeKey = Boolean(document.getElementById('chkIncludeDriveKeyExport')?.checked);
+        const pubCfg = {
+          necBaseUrl: state.config.necBaseUrl,
+          haBaseUrl: state.config.haBaseUrl,
+          oauthClientId: state.config.oauthClientId,
+          driveRootFolder: state.config.driveRootFolder,
+          gatewayUrl: state.config.gatewayUrl
+        };
+        if (includeKey && state.config.driveApiKey) {
+          pubCfg.driveApiKey = state.config.driveApiKey;
+        }
         const sharedPayload = {
           version: state.config.configVersion,
           showDemoQuickLogin: state.showDemoQuickLogin,
-          publicConfig: {
-            necBaseUrl: state.config.necBaseUrl,
-            haBaseUrl: state.config.haBaseUrl,
-            oauthClientId: state.config.oauthClientId,
-            driveRootFolder: state.config.driveRootFolder,
-            gatewayUrl: state.config.gatewayUrl
-          },
+          publicConfig: pubCfg,
           users: state.users
         };
         const blob = new Blob([JSON.stringify(sharedPayload, null, 2)], { type: 'application/json' });
