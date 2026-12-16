@@ -13,6 +13,7 @@
   <title>DriveCam NEC — Hệ Thống Camera PWA & Phân Quyền</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap');
     :root {
@@ -490,8 +491,8 @@
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div class="space-y-1">
-                  <label for="cfgOauthClientId" class="block text-[11px] font-semibold text-slate-300">Google OAuth Client ID (.apps.googleusercontent.com)</label>
-                  <input id="cfgOauthClientId" type="text" value="1000462455850-e6evsovtcoq909e4mnl66dopj2jpcnhu.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono-num text-white focus:border-cyan-400 focus:outline-none" />
+                  <label for="cfgOauthClientId" class="block text-[11px] font-semibold text-slate-300">Google OAuth Client ID — Loại Web application (.apps.googleusercontent.com)</label>
+                  <input id="cfgOauthClientId" type="text" placeholder="Dán Web Client ID (xxxx.apps.googleusercontent.com)..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono-num text-white focus:border-cyan-400 focus:outline-none" />
                 </div>
 
                 <div class="space-y-1">
@@ -500,17 +501,32 @@
                 </div>
               </div>
 
-              <div class="text-[11px] text-slate-400 leading-relaxed bg-black/30 p-2.5 rounded-xl border border-slate-800">
-                Lưu ý: Mã <code class="text-cyan-300">1000462455850-e6ev...</code> cũ trên iPhone là loại <b>iOS</b> nên Google sẽ chặn khi mở trên Web. Bạn vào <b>Google Cloud Console → Credentials</b> (cùng dự án này), bấm tạo thêm 1 <b>OAuth client ID</b> loại <b>Web application</b>, thêm đường dẫn <code id="lblCurrentRedirectUri" class="text-emerald-300">https://thanhduongnmc24-gif.github.io/CamPWA/</code> vào mục <b>Authorized redirect URIs</b>, rồi dán Client ID Web mới vào ô trên và bấm nút Đăng nhập bên dưới.
+              <div class="text-[11px] text-slate-300 leading-relaxed bg-black/35 p-3 rounded-xl border border-slate-800 space-y-1.5">
+                <div class="font-bold text-cyan-300">Hướng dẫn cấu hình Google Cloud Console (bắt buộc để đăng nhập Web/PWA):</div>
+                <div>1. Vào <b>Google Cloud Console → APIs &amp; Services → Credentials → Create Credentials → OAuth client ID</b>, chọn loại <b>Web application</b> (không dùng Client ID loại iOS cũ <code class="text-amber-300">1000462455850-e6ev...</code>).</div>
+                <div>2. Thêm vào <b>Authorized JavaScript origins</b>: <code id="lblCurrentJsOrigin" class="text-emerald-300">https://thanhduongnmc24-gif.github.io</code></div>
+                <div>3. Thêm vào <b>Authorized redirect URIs</b>: <code id="lblCurrentRedirectUri" class="text-emerald-300">https://thanhduongnmc24-gif.github.io/CamPWA/</code></div>
+                <div>4. Vào <b>OAuth consent screen → Test users</b> và thêm email Gmail của bạn (nếu app đang ở trạng thái <i>Testing</i>).</div>
               </div>
+
+              <div id="oauthDiagnosticBox" class="hidden text-[11px] leading-relaxed p-2.5 rounded-xl border"></div>
 
               <div class="flex flex-wrap items-center gap-2">
                 <button type="button" id="btnSignInGoogleOAuth" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
                   <i data-lucide="key-round" class="w-4 h-4"></i>
                   <span>Đăng nhập Google Drive (OAuth 2.0)</span>
                 </button>
+                <button type="button" id="btnSignInGoogleOAuthRedirect" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-cyan-200 border border-cyan-500/40 text-xs font-semibold">
+                  Đăng nhập (Chuyển trang)
+                </button>
+                <button type="button" id="btnSignOutGoogleOAuth" class="hidden px-3 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/40 text-xs font-semibold">
+                  Đăng xuất OAuth
+                </button>
+                <button type="button" id="btnCopyJsOrigin" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
+                  Copy JS Origin
+                </button>
                 <button type="button" id="btnCopyRedirectUri" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
-                  Copy link Redirect URI
+                  Copy Redirect URI
                 </button>
               </div>
             </div>
@@ -887,7 +903,7 @@
         gatewayUrl: '',
         necBaseUrl: 'https://camera.ha-duongnt.io.vn',
         haBaseUrl: 'https://ha-duongnt.io.vn',
-        oauthClientId: '1000462455850-e6evsovtcoq909e4mnl66dopj2jpcnhu.apps.googleusercontent.com',
+        oauthClientId: '',
         oauthAccessToken: '',
         oauthTokenExpiry: 0,
         driveRootFolder: '',
@@ -1397,6 +1413,235 @@
       const mId = trimmed.match(/[?&]id=([a-zA-Z0-9_-]+)/);
       if (mId) return mId[1];
       return trimmed;
+    }
+
+    const LEGACY_IOS_CLIENT_ID = '1000462455850-e6evsovtcoq909e4mnl66dopj2jpcnhu.apps.googleusercontent.com';
+    const GOOGLE_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+    let gisTokenClient = null;
+    let gisTokenClientId = '';
+
+    function getCanonicalJsOrigin() {
+      if (!location.protocol.startsWith('http')) return 'https://thanhduongnmc24-gif.github.io';
+      return location.origin;
+    }
+
+    function getCanonicalOAuthRedirectUri() {
+      if (!location.protocol.startsWith('http')) return 'https://thanhduongnmc24-gif.github.io/CamPWA/';
+      const cleanPath = location.pathname.replace(/\/index\.html$/i, '/');
+      return location.origin + cleanPath;
+    }
+
+    function showOAuthDiagnostic(msg, tone) {
+      const box = document.getElementById('oauthDiagnosticBox');
+      if (!box) return;
+      if (!msg) {
+        box.classList.add('hidden');
+        box.textContent = '';
+        return;
+      }
+      const cls = tone === 'ok'
+        ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-200'
+        : tone === 'warn'
+          ? 'bg-amber-500/15 border-amber-400/40 text-amber-200'
+          : 'bg-rose-500/15 border-rose-400/40 text-rose-200';
+      box.className = 'text-[11px] leading-relaxed p-2.5 rounded-xl border ' + cls;
+      box.textContent = msg;
+    }
+
+    function updateOAuthStatusUI() {
+      const hasValidOauth = Boolean(state.config.oauthAccessToken && (!state.config.oauthTokenExpiry || Date.now() < state.config.oauthTokenExpiry));
+      const oauthBadge = document.getElementById('oauthStatusBadge');
+      const signOutBtn = document.getElementById('btnSignOutGoogleOAuth');
+      if (oauthBadge) {
+        if (hasValidOauth) {
+          const remainMin = state.config.oauthTokenExpiry
+            ? Math.max(1, Math.round((state.config.oauthTokenExpiry - Date.now()) / 60000))
+            : 60;
+          oauthBadge.textContent = 'Đã kết nối OAuth 2.0 (còn ~' + remainMin + ' phút)';
+          oauthBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+        } else {
+          oauthBadge.textContent = 'Chưa đăng nhập OAuth';
+          oauthBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300';
+        }
+      }
+      if (signOutBtn) {
+        signOutBtn.classList.toggle('hidden', !hasValidOauth);
+      }
+    }
+
+    function applyOAuthAccessToken(tok, expSec) {
+      if (!tok) return;
+      state.config.oauthAccessToken = tok;
+      state.config.oauthTokenExpiry = Date.now() + Math.max(60, Number(expSec || 3500) - 90) * 1000;
+      savePersistedState();
+      updateOAuthStatusUI();
+      showOAuthDiagnostic('Đăng nhập Google Drive OAuth 2.0 thành công! Bạn có thể chuyển sang tab Xem lại để xem video.', 'ok');
+      showToast('Đăng nhập Google Drive OAuth 2.0 thành công!');
+    }
+
+    function formatGoogleOAuthError(errCode, errDesc) {
+      const code = String(errCode || 'unknown_error');
+      const desc = errDesc ? (' (' + errDesc + ')') : '';
+      if (code === 'access_denied') {
+        return 'Google từ chối truy cập (access_denied): Bạn đã bấm Hủy hoặc email Gmail chưa được thêm vào mục Test users trong Google Cloud Console → OAuth consent screen.' + desc;
+      }
+      if (code === 'redirect_uri_mismatch') {
+        return 'Sai Redirect URI (redirect_uri_mismatch): Hãy thêm chính xác "' + getCanonicalOAuthRedirectUri() + '" vào Authorized redirect URIs trên Google Cloud Console.' + desc;
+      }
+      if (code === 'invalid_client') {
+        return 'Sai Client ID (invalid_client): Client ID không tồn tại hoặc không phải loại Web application.' + desc;
+      }
+      if (code === 'popup_closed') {
+        return 'Cửa sổ đăng nhập Google đã bị đóng trước khi hoàn tất. Hãy thử lại hoặc bấm "Đăng nhập (Chuyển trang)".';
+      }
+      if (code === 'popup_failed_to_open') {
+        return 'Trình duyệt chặn cửa sổ Popup. Đang chuyển sang chế độ Đăng nhập (Chuyển trang)...';
+      }
+      return 'Lỗi Google OAuth 2.0 (' + code + ')' + desc;
+    }
+
+    function validateOAuthClientId(cid) {
+      if (!cid) {
+        const msg = 'Vui lòng dán Google OAuth Client ID (loại Web application) trước khi đăng nhập.';
+        showOAuthDiagnostic(msg, 'warn');
+        showToast(msg, 'warn');
+        return false;
+      }
+      if (cid === LEGACY_IOS_CLIENT_ID) {
+        const msg = 'Mã Client ID này là loại iOS cũ nên Google luôn chặn trên Web/PWA. Hãy tạo OAuth Client ID mới loại "Web application" trong Google Cloud Console rồi dán vào ô trên.';
+        showOAuthDiagnostic(msg, 'err');
+        showToast('Client ID loại iOS không dùng được trên Web!', 'err');
+        return false;
+      }
+      if (!cid.endsWith('.apps.googleusercontent.com')) {
+        const msg = 'Client ID không đúng định dạng (phải kết thúc bằng .apps.googleusercontent.com).';
+        showOAuthDiagnostic(msg, 'warn');
+        showToast(msg, 'warn');
+        return false;
+      }
+      if (!location.protocol.startsWith('http')) {
+        const msg = 'Hãy mở ứng dụng qua đường dẫn HTTPS (GitHub Pages hoặc localhost) để đăng nhập Google OAuth.';
+        showOAuthDiagnostic(msg, 'warn');
+        showToast(msg, 'warn');
+        return false;
+      }
+      return true;
+    }
+
+    function startGoogleOAuthRedirect(cid) {
+      const redirectUri = getCanonicalOAuthRedirectUri();
+      const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+      authUrl.searchParams.set('client_id', cid);
+      authUrl.searchParams.set('redirect_uri', redirectUri);
+      authUrl.searchParams.set('response_type', 'token');
+      authUrl.searchParams.set('scope', GOOGLE_DRIVE_SCOPE);
+      authUrl.searchParams.set('include_granted_scopes', 'true');
+      authUrl.searchParams.set('prompt', 'consent select_account');
+      window.location.href = authUrl.toString();
+    }
+
+    function startGoogleOAuthSignIn(forceRedirect) {
+      const cid = document.getElementById('cfgOauthClientId').value.trim();
+      state.config.oauthClientId = cid;
+      state.config.driveRootFolder = document.getElementById('cfgDriveFolder').value.trim();
+      savePersistedState();
+      if (!validateOAuthClientId(cid)) return;
+
+      showOAuthDiagnostic('', 'ok');
+
+      const canUseGis = !forceRedirect && window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.initTokenClient === 'function';
+      if (canUseGis) {
+        try {
+          if (!gisTokenClient || gisTokenClientId !== cid) {
+            gisTokenClientId = cid;
+            gisTokenClient = window.google.accounts.oauth2.initTokenClient({
+              client_id: cid,
+              scope: GOOGLE_DRIVE_SCOPE,
+              callback: (resp) => {
+                if (resp && resp.access_token) {
+                  applyOAuthAccessToken(resp.access_token, resp.expires_in);
+                } else {
+                  const msg = formatGoogleOAuthError(resp && resp.error, resp && resp.error_description);
+                  showOAuthDiagnostic(msg, 'err');
+                  showToast('Đăng nhập Google OAuth thất bại', 'err');
+                }
+              },
+              error_callback: (err) => {
+                const errType = err && err.type ? err.type : 'popup_error';
+                const msg = formatGoogleOAuthError(errType, err && err.message);
+                showOAuthDiagnostic(msg, errType === 'popup_closed' ? 'warn' : 'err');
+                if (errType === 'popup_failed_to_open') {
+                  setTimeout(() => startGoogleOAuthRedirect(cid), 700);
+                } else {
+                  showToast(msg, 'warn');
+                }
+              }
+            });
+          }
+          gisTokenClient.requestAccessToken({ prompt: 'consent' });
+          return;
+        } catch (e) {
+          // Fallback to redirect flow if GIS init fails
+        }
+      }
+
+      const isIosStandalone = Boolean(window.navigator.standalone === true || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches && /iPhone|iPad|iPod/i.test(navigator.userAgent)));
+      if (isIosStandalone) {
+        showOAuthDiagnostic('Lưu ý trên iPhone PWA (Màn hình chính): Nếu chuyển trang bị mất phiên sau khi quay lại, hãy mở link web trực tiếp bằng Safari hoặc dùng Backend Cloudflare Worker.', 'warn');
+      }
+      startGoogleOAuthRedirect(cid);
+    }
+
+    function signOutGoogleOAuth() {
+      const tok = (state.config.oauthAccessToken || '').trim();
+      if (tok && window.google && window.google.accounts && window.google.accounts.oauth2 && typeof window.google.accounts.oauth2.revoke === 'function') {
+        try { window.google.accounts.oauth2.revoke(tok, () => {}); } catch (e) {}
+      }
+      state.config.oauthAccessToken = '';
+      state.config.oauthTokenExpiry = 0;
+      oauthBlobCache.forEach((u) => { try { URL.revokeObjectURL(u); } catch (e) {} });
+      oauthBlobCache.clear();
+      savePersistedState();
+      updateOAuthStatusUI();
+      showOAuthDiagnostic('Đã đăng xuất Google Drive OAuth 2.0.', 'warn');
+      showToast('Đã đăng xuất Google Drive OAuth 2.0');
+    }
+
+    function captureGoogleOAuthCallback() {
+      const hashStr = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+      const searchStr = window.location.search ? window.location.search.replace(/^\?/, '') : '';
+      const hp = new URLSearchParams(hashStr);
+      const sp = new URLSearchParams(searchStr);
+
+      const tok = hp.get('access_token');
+      if (tok) {
+        const expSec = Number(hp.get('expires_in') || '3500');
+        state.config.oauthAccessToken = tok;
+        state.config.oauthTokenExpiry = Date.now() + Math.max(60, expSec - 90) * 1000;
+        savePersistedState();
+        try {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        } catch (e) {}
+        setTimeout(() => {
+          updateOAuthStatusUI();
+          showOAuthDiagnostic('Đăng nhập Google Drive OAuth 2.0 thành công!', 'ok');
+          showToast('Đăng nhập Google Drive OAuth 2.0 thành công!');
+        }, 300);
+        return;
+      }
+
+      const errCode = hp.get('error') || sp.get('error');
+      if (errCode) {
+        const errDesc = hp.get('error_description') || sp.get('error_description') || '';
+        const msg = formatGoogleOAuthError(errCode, errDesc);
+        try {
+          history.replaceState(null, '', window.location.pathname);
+        } catch (e) {}
+        setTimeout(() => {
+          showOAuthDiagnostic(msg, 'err');
+          showToast('Lỗi Google OAuth: ' + errCode, 'err');
+        }, 350);
+      }
     }
 
     function getActiveDriveAuth() {
@@ -2014,18 +2259,19 @@
       document.getElementById('cfgGatewayUrl').value = state.config.gatewayUrl || '';
       document.getElementById('cfgNecBaseUrl').value = state.config.necBaseUrl || '';
       document.getElementById('cfgHaBaseUrl').value = state.config.haBaseUrl || '';
-      document.getElementById('cfgOauthClientId').value = state.config.oauthClientId || '1000462455850-e6evsovtcoq909e4mnl66dopj2jpcnhu.apps.googleusercontent.com';
+      const rawCid = (state.config.oauthClientId || '').trim();
+      document.getElementById('cfgOauthClientId').value = (rawCid === LEGACY_IOS_CLIENT_ID) ? '' : rawCid;
       document.getElementById('cfgDriveFolder').value = state.config.driveRootFolder || '';
       document.getElementById('cfgDriveApiKey').value = state.config.driveApiKey || '';
       document.getElementById('cfgRetentionDays').value = String(state.config.retentionDays || 0);
 
-      const cleanRedirect = (location.protocol.startsWith('http') ? (location.origin + location.pathname) : 'https://thanhduongnmc24-gif.github.io/CamPWA/');
+      const cleanOrigin = getCanonicalJsOrigin();
+      const cleanRedirect = getCanonicalOAuthRedirectUri();
+      const originEl = document.getElementById('lblCurrentJsOrigin');
+      if (originEl) originEl.textContent = cleanOrigin;
       document.getElementById('lblCurrentRedirectUri').textContent = cleanRedirect;
 
-      const hasValidOauth = state.config.oauthAccessToken && (!state.config.oauthTokenExpiry || Date.now() < state.config.oauthTokenExpiry);
-      const oauthBadge = document.getElementById('oauthStatusBadge');
-      oauthBadge.textContent = hasValidOauth ? 'Đã kết nối OAuth 2.0' : 'Chưa đăng nhập OAuth';
-      oauthBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold ' + (hasValidOauth ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-slate-800 text-slate-300');
+      updateOAuthStatusUI();
 
       // Render User RBAC Cards
       const listEl = document.getElementById('adminUsersList');
@@ -2881,31 +3127,28 @@
       });
 
       document.getElementById('btnSignInGoogleOAuth').addEventListener('click', () => {
-        const cid = document.getElementById('cfgOauthClientId').value.trim();
-        state.config.oauthClientId = cid;
-        state.config.driveRootFolder = document.getElementById('cfgDriveFolder').value.trim();
-        savePersistedState();
-        if (!cid) {
-          showToast('Vui lòng nhập Google OAuth Client ID', 'warn');
-          return;
+        startGoogleOAuthSignIn(false);
+      });
+
+      document.getElementById('btnSignInGoogleOAuthRedirect').addEventListener('click', () => {
+        startGoogleOAuthSignIn(true);
+      });
+
+      document.getElementById('btnSignOutGoogleOAuth').addEventListener('click', () => {
+        signOutGoogleOAuth();
+      });
+
+      document.getElementById('btnCopyJsOrigin').addEventListener('click', () => {
+        const originUri = getCanonicalJsOrigin();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(originUri).then(() => showToast('Đã copy JS Origin: ' + originUri)).catch(() => fallbackCopyText(originUri));
+        } else {
+          fallbackCopyText(originUri);
         }
-        if (!location.protocol.startsWith('http')) {
-          showToast('Hãy bấm Đăng nhập Google OAuth trên link GitHub Pages thực tế của bạn', 'warn');
-          return;
-        }
-        const redirectUri = location.origin + location.pathname;
-        const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
-        authUrl.searchParams.set('client_id', cid);
-        authUrl.searchParams.set('redirect_uri', redirectUri);
-        authUrl.searchParams.set('response_type', 'token');
-        authUrl.searchParams.set('scope', 'https://www.googleapis.com/auth/drive.readonly');
-        authUrl.searchParams.set('include_granted_scopes', 'true');
-        authUrl.searchParams.set('prompt', 'consent');
-        window.location.href = authUrl.toString();
       });
 
       document.getElementById('btnCopyRedirectUri').addEventListener('click', () => {
-        const uri = document.getElementById('lblCurrentRedirectUri').textContent;
+        const uri = getCanonicalOAuthRedirectUri();
         if (navigator.clipboard && navigator.clipboard.writeText) {
           navigator.clipboard.writeText(uri).then(() => showToast('Đã copy Redirect URI: ' + uri)).catch(() => fallbackCopyText(uri));
         } else {
@@ -3066,21 +3309,8 @@
       if (state.config.topOffsetPx) {
         document.documentElement.style.setProperty('--user-top-offset', state.config.topOffsetPx + 'px');
       }
-      // Capture Google OAuth 2.0 Redirect Token (#access_token=...)
-      if (window.location.hash && window.location.hash.includes('access_token=')) {
-        const hp = new URLSearchParams(window.location.hash.replace(/^#/, ''));
-        const tok = hp.get('access_token');
-        const expSec = Number(hp.get('expires_in') || '3500');
-        if (tok) {
-          state.config.oauthAccessToken = tok;
-          state.config.oauthTokenExpiry = Date.now() + Math.max(60, expSec - 90) * 1000;
-          savePersistedState();
-          try {
-            history.replaceState(null, '', window.location.pathname + window.location.search);
-          } catch (e) {}
-          setTimeout(() => showToast('Đăng nhập Google Drive OAuth 2.0 thành công!'), 300);
-        }
-      }
+      // Capture Google OAuth 2.0 Redirect Token (#access_token=...) or Error (?error=... / #error=...)
+      captureGoogleOAuthCallback();
       bindAllEvents();
       renderAuthVisibility();
       // Auto-sync shared accounts from ./users-config.json when hosted on GitHub Pages (skip inside sandboxed Canvas iframe)

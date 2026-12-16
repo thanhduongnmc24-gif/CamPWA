@@ -2,7 +2,7 @@
   "name": "DriveCam NEC — Camera Trực Tiếp & Xem Lại",
   "short_name": "DriveCam",
   "description": "Ứng dụng PWA xem trực tiếp và xem lại Camera Home Assistant trên Google Drive có phân quyền theo tài khoản.",
-  "start_url": "./index.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "any",
