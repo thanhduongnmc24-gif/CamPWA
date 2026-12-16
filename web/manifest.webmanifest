@@ -1,0 +1,41 @@
+{
+  "name": "DriveCam NEC — Camera Trực Tiếp & Xem Lại",
+  "short_name": "DriveCam",
+  "description": "Ứng dụng PWA xem trực tiếp và xem lại Camera Home Assistant trên Google Drive có phân quyền theo tài khoản.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#03112d",
+  "theme_color": "#03112d",
+  "lang": "vi",
+  "icons": [
+    {
+      "src": "./icons/icon-64.png",
+      "sizes": "64x64",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-1024.png",
+      "sizes": "1024x1024",
+      "type": "image/png"
+    }
+  ]
+}

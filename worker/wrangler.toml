@@ -1,0 +1,20 @@
+name = "drivecam-api"
+main = "cloudflare-worker.js"
+compatibility_date = "2025-01-01"
+
+[vars]
+NEC_BASE_URL = "https://camera.ha-duongnt.io.vn"
+GDRIVE_ROOT_FOLDER_ID = "THAY_BANG_FOLDER_ID_CAMERA_NEC_CUA_BAN"
+
+# 1. Tạo KV lưu tài khoản phân quyền:
+#    npx wrangler kv namespace create DRIVECAM_KV
+#    Rồi dán id vào bên dưới:
+# [[kv_namespaces]]
+# binding = "DRIVECAM_KV"
+# id = "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+
+# 2. Đặt biến bí mật (không lộ trên code):
+#    npx wrangler secret put JWT_SECRET
+#    npx wrangler secret put ADMIN_INITIAL_PASSWORD
+#    npx wrangler secret put GDRIVE_API_KEY
+#    (hoặc GDRIVE_CLIENT_ID, GDRIVE_CLIENT_SECRET, GDRIVE_REFRESH_TOKEN)
