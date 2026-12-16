@@ -60,7 +60,18 @@
       border: 2.5px solid #facc15 !important;
       box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.25);
     }
-    .safe-pt { padding-top: max(0.65rem, var(--safe-top)); }
+    .safe-pt {
+      padding-top: 0.75rem;
+      padding-top: max(0.75rem, calc(env(safe-area-inset-top, 0px) + 0.5rem));
+    }
+    @media all and (display-mode: standalone) {
+      .safe-pt {
+        padding-top: max(3.35rem, calc(env(safe-area-inset-top, 3.1rem) + 0.45rem));
+      }
+    }
+    html.ios-standalone .safe-pt {
+      padding-top: max(3.35rem, calc(env(safe-area-inset-top, 3.1rem) + 0.45rem));
+    }
     .safe-pb { padding-bottom: calc(4.5rem + var(--safe-bottom)); }
     .nav-safe-pb { padding-bottom: max(0.45rem, var(--safe-bottom)); }
     .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -217,9 +228,9 @@
 
           <div class="flex items-center gap-1.5">
             <select id="liveSourceModeSelect" aria-label="Chế độ nguồn phát trực tiếp" class="px-2.5 py-1.5 rounded-full bg-slate-900/85 border border-slate-700 text-[11px] font-semibold text-cyan-200 focus:outline-none focus:border-cyan-400">
-              <option value="hud">Mô phỏng Trực quan (HUD)</option>
-              <option value="nec">Bảng NEC Live (4G/Wi-Fi)</option>
+              <option value="nec">Bảng NEC Live (4G / Wi-Fi)</option>
               <option value="gateway">Server Proxy (Bảo mật JWT)</option>
+              <option value="hud">Chế độ Thử nghiệm (HUD)</option>
             </select>
             <button type="button" id="btnResetCamOrder" class="hidden px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-200 transition">
               Mặc định
@@ -700,7 +711,7 @@
       { id: 'dahua_he', name: 'Dahua Hè', sceneHue: 262 }
     ];
 
-    const STORAGE_KEY = 'drivecam_pwa_state_v2';
+    const STORAGE_KEY = 'drivecam_pwa_state_v3';
 
     // Simple synchronous + WebCrypto SHA-256 helper so default accounts work synchronously on load
     function simpleHash(str) {
@@ -816,7 +827,7 @@
       jwtToken: '',
       showDemoQuickLogin: true,
       activeTab: 'live',
-      liveSourceMode: 'hud', // 'hud' | 'nec' | 'gateway'
+      liveSourceMode: 'nec',
       swapMode: false,
       firstSwapIndex: null,
       reloadNonce: 1,
@@ -1228,23 +1239,32 @@
         wrap.appendChild(iframe);
       }
 
-      // Top overlay label + controls
+      // Top overlay: for real NEC iframe, only render non-overlapping Fullscreen button at right-10 (matching LiveView.swift!)
       const topBar = document.createElement('div');
-      topBar.className = 'absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none';
-      topBar.innerHTML = `
-        <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/70 border border-white/10">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-          <span class="text-[11px] font-bold text-white truncate max-w-[130px] sm:max-w-[200px]">${slot.name}</span>
-        </div>
-        <div class="flex items-center gap-1 pointer-events-auto">
-          <button type="button" data-live-mute="${slot.id}" class="p-1.5 rounded-full bg-black/65 hover:bg-black text-white border border-white/10" title="Âm thanh">
-            <i data-lucide="${isAudioOn ? 'volume-2' : 'volume-x'}" class="w-3 h-3 ${isAudioOn ? 'text-cyan-300' : 'text-slate-300'}"></i>
-          </button>
-          <button type="button" data-live-fs="${slot.id}" class="p-1.5 rounded-full bg-black/65 hover:bg-black text-white border border-white/10" title="Phóng to">
+      if (state.liveSourceMode === 'hud') {
+        topBar.className = 'absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none';
+        topBar.innerHTML = `
+          <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/70 border border-white/10">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            <span class="text-[11px] font-bold text-white truncate max-w-[130px] sm:max-w-[200px]">${slot.name}</span>
+          </div>
+          <div class="flex items-center gap-1 pointer-events-auto">
+            <button type="button" data-live-mute="${slot.id}" class="p-1.5 rounded-full bg-black/65 hover:bg-black text-white border border-white/10" title="Âm thanh">
+              <i data-lucide="${isAudioOn ? 'volume-2' : 'volume-x'}" class="w-3 h-3 ${isAudioOn ? 'text-cyan-300' : 'text-slate-300'}"></i>
+            </button>
+            <button type="button" data-live-fs="${slot.id}" class="p-1.5 rounded-full bg-black/65 hover:bg-black text-white border border-white/10" title="Phóng to">
+              <i data-lucide="maximize-2" class="w-3 h-3"></i>
+            </button>
+          </div>
+        `;
+      } else {
+        topBar.className = 'absolute top-1.5 right-10 pointer-events-auto';
+        topBar.innerHTML = `
+          <button type="button" data-live-fs="${slot.id}" class="p-1.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/15 shadow" title="Toàn màn hình">
             <i data-lucide="maximize-2" class="w-3 h-3"></i>
           </button>
-        </div>
-      `;
+        `;
+      }
       wrap.appendChild(topBar);
 
       // Swap Mode Interactive Overlay
@@ -1439,18 +1459,39 @@
                 .map(hf => ({ folder: hf, h: parseInt(hf.name, 10) }))
                 .filter(x => !isNaN(x.h) && x.h >= 0 && x.h <= 23)
                 .sort((a, b) => a.h - b.h);
-              let allClips = [];
-              for (const ph of parsedHours) {
-                const vFiles = await queryGoogleDriveFiles("'" + ph.folder.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
-                allClips = allClips.concat(parseHourClipsFromDriveItems(vFiles, camId, targetDay.name, ph.h));
-              }
-              document.getElementById('pbSpinner').classList.add('hidden');
-              if (allClips.length > 0) {
-                state.playback.clips = allClips;
-                state.playback.currentClipIndex = allClips.length - 1;
-                state.playback.currentOffsetSec = 0;
-                state.playback.selectedHour = allClips[allClips.length - 1].hour;
+              if (parsedHours.length > 0) {
+                const latestPh = parsedHours[parsedHours.length - 1];
+                const latestFiles = await queryGoogleDriveFiles("'" + latestPh.folder.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
+                const latestClips = parseHourClipsFromDriveItems(latestFiles, camId, targetDay.name, latestPh.h);
+                document.getElementById('pbSpinner').classList.add('hidden');
+                state.playback.clips = latestClips;
+                if (latestClips.length > 0) {
+                  state.playback.currentClipIndex = latestClips.length - 1;
+                  state.playback.currentOffsetSec = 0;
+                  state.playback.selectedHour = latestPh.h;
+                }
                 document.getElementById('pbSourceBadge').textContent = 'Google Drive';
+                // Background index older hours onto 24h Timeline without blocking playback!
+                const olderHours = parsedHours.slice(0, -1);
+                if (olderHours.length > 0) {
+                  (async () => {
+                    let olderClips = [];
+                    for (const ph of olderHours) {
+                      if (state.playback.selectedCamId !== camId || state.playback.selectedDayName !== targetDay.name) return;
+                      try {
+                        const vf = await queryGoogleDriveFiles("'" + ph.folder.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
+                        olderClips = olderClips.concat(parseHourClipsFromDriveItems(vf, camId, targetDay.name, ph.h));
+                      } catch (err) {}
+                    }
+                    if (state.playback.selectedCamId === camId && state.playback.selectedDayName === targetDay.name) {
+                      const activeId = getCurrentPlaybackClip()?.id;
+                      state.playback.clips = olderClips.concat(latestClips).sort((a, b) => a.dayStartMinute - b.dayStartMinute);
+                      const newIdx = activeId ? state.playback.clips.findIndex(c => c.id === activeId) : (state.playback.clips.length - 1);
+                      if (newIdx !== -1) state.playback.currentClipIndex = newIdx;
+                      drawTimeline24h(false);
+                    }
+                  })();
+                }
                 return;
               }
             }
@@ -2787,6 +2828,34 @@
 
     // Boot
     window.addEventListener('DOMContentLoaded', () => {
+      if (window.navigator && window.navigator.standalone === true) {
+        document.documentElement.classList.add('ios-standalone');
+      }
+      const vidA = document.getElementById('pbRealVideoA');
+      vidA.addEventListener('timeupdate', () => {
+        if (!vidA.classList.contains('hidden') && !isNaN(vidA.currentTime)) {
+          state.playback.currentOffsetSec = vidA.currentTime;
+          if (!isNaN(vidA.duration) && vidA.duration > 1) {
+            const clip = getCurrentPlaybackClip();
+            if (clip) clip.durationSeconds = vidA.duration;
+          }
+          const clk = formatDayMinuteHHMMSS(getCurrentDayMinute());
+          document.getElementById('pbClockOverlay').textContent = clk;
+          document.getElementById('tlDayClockText').textContent = clk;
+          document.getElementById('pbCurrentSecLabel').textContent = formatClockMMSS(vidA.currentTime);
+          document.getElementById('pbClipSlider').value = String(vidA.currentTime);
+          drawTimeline24h(false);
+        }
+      });
+      vidA.addEventListener('ended', () => {
+        if (state.playback.currentClipIndex + 1 < state.playback.clips.length) {
+          state.playback.currentClipIndex += 1;
+          state.playback.currentOffsetSec = 0;
+          state.playback.selectedHour = getCurrentPlaybackClip().hour;
+          renderSinglePlaybackControls();
+          drawTimeline24h(true);
+        }
+      });
       loadPersistedState();
       bindAllEvents();
       renderAuthVisibility();

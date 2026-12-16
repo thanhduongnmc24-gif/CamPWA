@@ -1,4 +1,4 @@
-const CACHE_SHELL = 'drivecam-shell-v2';
+const CACHE_SHELL = 'drivecam-shell-v3';
 const SHELL_ASSETS = [
   './',
   './index.html',

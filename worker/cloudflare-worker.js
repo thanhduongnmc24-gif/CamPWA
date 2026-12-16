@@ -207,7 +207,17 @@ export default {
       const necBase = (env.NEC_BASE_URL || 'https://camera.ha-duongnt.io.vn').replace(/\/+$/, '');
       const sep = targetPath.includes('?') ? '&' : '?';
       const upstream = `${necBase}${targetPath}${sep}mobile=1&v=6.11.25`;
-      return fetch(upstream, { headers: { 'User-Agent': request.headers.get('User-Agent') || 'DriveCam-PWA' } });
+      const upRes = await fetch(upstream, { headers: { 'User-Agent': request.headers.get('User-Agent') || 'DriveCam-PWA' } });
+      const h = new Headers(upRes.headers);
+      h.delete('X-Frame-Options');
+      h.delete('Content-Security-Policy');
+      const ct = h.get('Content-Type') || '';
+      if (ct.includes('text/html')) {
+        let htmlText = await upRes.text();
+        htmlText = htmlText.replace('<head>', `<head><base href="${necBase}/">`);
+        return new Response(htmlText, { status: upRes.status, headers: h });
+      }
+      return new Response(upRes.body, { status: upRes.status, headers: h });
     }
 
     // 4. GET /api/drive/clips?camera=<camId>&day=<YYYY-MM-DD>
