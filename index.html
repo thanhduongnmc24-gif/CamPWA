@@ -208,6 +208,10 @@
 
         <!-- Contextual Actions in Top Bar -->
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnLiveAllLargeToggle" class="px-2.5 py-1.5 rounded-lg bg-slate-800/80 hover:bg-slate-700 border border-slate-700 text-cyan-300 text-xs font-bold flex items-center gap-1 transition" title="Phóng to tất cả camera bằng 2 cam lớn / Mặc định">
+            <i data-lucide="rows-3" class="w-3.5 h-3.5"></i>
+            <span id="lblLiveAllLarge" class="hidden sm:inline">Cam lớn</span>
+          </button>
           <button type="button" id="btnLiveSwapToggle" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/35 text-cyan-300 text-xs font-bold flex items-center gap-1 transition">
             <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
             <span id="lblLiveSwap">Đổi vị trí</span>
@@ -230,29 +234,20 @@
     <div class="flex-1 max-w-5xl w-full mx-auto safe-pb">
 
       <!-- ====== TAB 1: LIVE VIEW (NEC CAMERA HUB) ====== -->
-      <section id="tabLive" class="p-2 sm:p-3 space-y-2.5">
-        <!-- NEC Top Pill Bar -->
-        <div class="flex flex-wrap items-center justify-between gap-2 px-1">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-gradient-to-r from-sky-700/85 to-indigo-900/85 border border-cyan-400/45 shadow">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span id="liveCountPillText" class="text-xs font-bold text-white">Trực tiếp 4G / Wi-Fi (9 cam)</span>
-          </div>
+      <section id="tabLive" class="px-1.5 pt-1 pb-2 sm:px-2.5 sm:pt-1.5 space-y-1.5">
+        <!-- Hidden legacy selectors kept for compatibility -->
+        <select id="liveSourceModeSelect" class="hidden" aria-hidden="true">
+          <option value="nec">Bảng NEC Live (4G / Wi-Fi)</option>
+          <option value="gateway">Server Proxy (Bảo mật JWT)</option>
+          <option value="hud">Chế độ Thử nghiệm (HUD)</option>
+        </select>
 
-          <div class="flex items-center gap-1.5">
-            <select id="liveSourceModeSelect" aria-label="Chế độ nguồn phát trực tiếp" class="px-2.5 py-1.5 rounded-full bg-slate-900/85 border border-slate-700 text-[11px] font-semibold text-cyan-200 focus:outline-none focus:border-cyan-400">
-              <option value="nec">Bảng NEC Live (4G / Wi-Fi)</option>
-              <option value="gateway">Server Proxy (Bảo mật JWT)</option>
-              <option value="hud">Chế độ Thử nghiệm (HUD)</option>
-            </select>
-            <button type="button" id="btnResetCamOrder" class="hidden px-2.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-slate-200 transition">
-              Mặc định
-            </button>
-          </div>
-        </div>
-
-        <!-- Swap Instruction Banner -->
-        <div id="swapBanner" class="hidden mx-1 px-3 py-2 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-xs font-bold text-cyan-200 text-center">
-          Chạm vào camera thứ 1 cần đổi vị trí
+        <!-- Swap Instruction Banner (only shown in swap mode) -->
+        <div id="swapBanner" class="hidden mx-0.5 px-3 py-1.5 rounded-xl bg-cyan-500/15 border border-cyan-400/50 text-xs font-bold text-cyan-200 flex items-center justify-between gap-2">
+          <span id="swapBannerText">Chạm vào camera thứ 1 cần đổi vị trí</span>
+          <button type="button" id="btnResetCamOrder" class="hidden px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white shrink-0 transition">
+            Mặc định
+          </button>
         </div>
 
         <!-- No Live Permission Notice -->
@@ -262,11 +257,11 @@
           <p class="text-xs text-slate-400 mt-1">Liên hệ Quản trị viên để bật quyền xem camera trực tiếp cho tài khoản này.</p>
         </div>
 
-        <!-- Featured Top 2 Large Cameras (16:9 full width on mobile, 2 cols on desktop) -->
-        <div id="liveFeaturedContainer" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+        <!-- Featured Top 2 Large Cameras (or ALL cameras when liveAllLarge=true) -->
+        <div id="liveFeaturedContainer" class="grid grid-cols-1 md:grid-cols-2 gap-1.5"></div>
 
         <!-- Remaining Cameras 2-Column Grid -->
-        <div id="liveGridContainer" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-2"></div>
+        <div id="liveGridContainer" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 gap-1.5"></div>
       </section>
 
       <!-- ====== TAB 2: PLAYBACK VIEW (GOOGLE DRIVE TIMELINE 24H) ====== -->
@@ -294,19 +289,19 @@
         <!-- SINGLE CAMERA PLAYER MODE -->
         <div id="pbSingleModeBox" class="space-y-3">
           <!-- 16:9 Player Surface -->
-          <div class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-slate-800/80 shadow-2xl">
+          <div id="pbPlayerSurface" class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-slate-800/80 shadow-2xl">
             <canvas id="pbSimCanvas" class="w-full h-full block"></canvas>
             <video id="pbRealVideoA" class="hidden w-full h-full object-contain bg-black" playsinline webkit-playsinline preload="auto"></video>
             <video id="pbRealVideoB" class="hidden w-full h-full object-contain bg-black" playsinline webkit-playsinline preload="auto"></video>
             <iframe id="pbDrivePreviewFrame" title="Google Drive Video Preview" class="hidden w-full h-full border-0 bg-black" allow="autoplay; fullscreen" allowfullscreen></iframe>
 
-            <!-- Top Overlay: Clean Clock Timestamp & Fullscreen Button -->
+            <!-- Top Overlay: Clean Clock Timestamp & Auto-hide Fullscreen Button -->
             <div class="absolute top-2.5 left-2.5 right-2.5 flex items-center justify-between pointer-events-none">
               <div class="flex items-center gap-1.5">
                 <span id="pbClockOverlay" class="px-3 py-1 rounded-full bg-black/70 text-white font-mono-num text-xs font-bold">00:00:00</span>
                 <span id="pbSourceBadge" class="hidden">Đệm 0ms</span>
               </div>
-              <button type="button" id="btnPbFullscreen" class="pointer-events-auto w-8 h-8 rounded-full bg-black/65 hover:bg-black/90 text-white flex items-center justify-center transition" title="Toàn màn hình & Thu phóng">
+              <button type="button" id="btnPbFullscreen" class="opacity-0 pointer-events-none w-8 h-8 rounded-full bg-black/65 hover:bg-black/90 text-white flex items-center justify-center transition-opacity duration-200" title="Toàn màn hình & Thu phóng">
                 <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -749,7 +744,7 @@
 
   <!-- ================= FULLSCREEN ZOOM MODAL (LIVE & PLAYBACK) ================= -->
   <div id="fullscreenModal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between">
-    <div class="flex items-center justify-between px-4 pb-3 safe-pt bg-gradient-to-b from-black/85 to-transparent z-10">
+    <div id="fsTopBar" class="fixed top-0 inset-x-0 flex items-center justify-between px-4 pb-3 safe-pt bg-gradient-to-b from-black/85 to-transparent z-30 transition-opacity duration-200">
       <div>
         <div id="fsTitle" class="text-sm font-bold text-white">Cam Imou</div>
         <div id="fsSubtitle" class="text-xs font-mono-num text-cyan-300">LIVE</div>
@@ -771,6 +766,7 @@
         <canvas id="fsCanvas" class="w-full h-full block"></canvas>
         <iframe id="fsIframe" title="Fullscreen Live Camera" class="hidden w-full h-full border-0 bg-black" allow="autoplay; fullscreen; picture-in-picture"></iframe>
       </div>
+      <div id="fsTapCatcher" class="hidden absolute inset-0 z-20"></div>
     </div>
   </div>
 
@@ -930,6 +926,7 @@
       showDemoQuickLogin: true,
       activeTab: 'live',
       liveSourceMode: 'nec',
+      liveAllLarge: false,
       swapMode: false,
       firstSwapIndex: null,
       reloadNonce: 1,
@@ -999,6 +996,9 @@
         if (parsed.liveSourceMode) {
           state.liveSourceMode = parsed.liveSourceMode;
         }
+        if (typeof parsed.liveAllLarge === 'boolean') {
+          state.liveAllLarge = parsed.liveAllLarge;
+        }
         if (parsed.savedSessionUser) {
           const found = state.users.find(u => u.username === parsed.savedSessionUser);
           if (found) {
@@ -1018,6 +1018,7 @@
           config: state.config,
           showDemoQuickLogin: state.showDemoQuickLogin,
           liveSourceMode: state.liveSourceMode,
+          liveAllLarge: state.liveAllLarge,
           savedSessionUser: state.currentUser ? state.currentUser.username : '',
           jwtToken: state.jwtToken
         };
@@ -1240,6 +1241,7 @@
 
       // Header contextual buttons
       const liveSlots = getPermittedLiveSlots(u);
+      document.getElementById('btnLiveAllLargeToggle').classList.toggle('hidden', tabName !== 'live' || liveSlots.length < 3);
       document.getElementById('btnLiveSwapToggle').classList.toggle('hidden', tabName !== 'live' || liveSlots.length < 2);
 
       const driveCams = getPermittedDriveCams(u);
@@ -1308,21 +1310,35 @@
       const u = state.currentUser;
       if (!u) return;
 
-      document.getElementById('liveSourceModeSelect').value = state.liveSourceMode;
+      const srcSel = document.getElementById('liveSourceModeSelect');
+      if (srcSel) srcSel.value = state.liveSourceMode;
       const slots = getPermittedLiveSlots(u);
-      document.getElementById('liveCountPillText').textContent = 'Trực tiếp 4G / Wi-Fi (' + slots.length + ' cam)';
+
+      const allLargeBtn = document.getElementById('btnLiveAllLargeToggle');
+      const allLargeLbl = document.getElementById('lblLiveAllLarge');
+      if (allLargeBtn) {
+        allLargeBtn.className = 'px-2.5 py-1.5 rounded-lg border text-xs font-bold flex items-center gap-1 transition ' +
+          (state.liveAllLarge
+            ? 'bg-amber-400/20 border-amber-400/60 text-amber-300'
+            : 'bg-slate-800/80 hover:bg-slate-700 border-slate-700 text-cyan-300');
+        allLargeBtn.innerHTML = `<i data-lucide="${state.liveAllLarge ? 'layout-grid' : 'rows-3'}" class="w-3.5 h-3.5"></i><span id="lblLiveAllLarge" class="hidden sm:inline">${state.liveAllLarge ? 'Mặc định' : 'Cam lớn'}</span>`;
+      }
 
       const hasCustomOrder = Array.isArray(u.customCamOrder) && u.customCamOrder.length > 0;
-      document.getElementById('btnResetCamOrder').classList.toggle('hidden', !hasCustomOrder);
+      const resetBtn = document.getElementById('btnResetCamOrder');
+      if (resetBtn) resetBtn.classList.toggle('hidden', !hasCustomOrder);
 
       const lblSwap = document.getElementById('lblLiveSwap');
       lblSwap.textContent = state.swapMode ? 'Xong' : 'Đổi vị trí';
       const swapBanner = document.getElementById('swapBanner');
+      const swapBannerText = document.getElementById('swapBannerText');
       if (state.swapMode && slots.length > 1) {
         swapBanner.classList.remove('hidden');
-        swapBanner.textContent = state.firstSwapIndex === null
-          ? 'Chạm vào camera thứ 1 cần đổi vị trí'
-          : ('Đang chọn: ' + slots[state.firstSwapIndex].name + ' — chạm camera thứ 2 để hoán đổi');
+        if (swapBannerText) {
+          swapBannerText.textContent = state.firstSwapIndex === null
+            ? 'Chạm vào camera thứ 1 cần đổi vị trí'
+            : ('Đang chọn: ' + slots[state.firstSwapIndex].name + ' — chạm camera thứ 2 để hoán đổi');
+        }
       } else {
         swapBanner.classList.add('hidden');
       }
@@ -1341,11 +1357,13 @@
       noPerm.classList.add('hidden');
 
       slots.forEach((slot, idx) => {
-        const isFeatured = idx < 2;
+        const isFeatured = state.liveAllLarge || idx < 2;
         const card = createLiveSlotCard(slot, idx, isFeatured);
         if (isFeatured) featuredEl.appendChild(card);
         else gridEl.appendChild(card);
       });
+
+      gridEl.classList.toggle('hidden', state.liveAllLarge || slots.length <= 2);
 
       refreshIcons();
     }
@@ -1376,16 +1394,16 @@
         wrap.appendChild(iframe);
       }
 
-      // Top overlay: for real NEC iframe, only render non-overlapping Fullscreen button at right-10 (matching LiveView.swift!)
+      // Auto-hide controls (hidden by default; tap camera to reveal for 2 seconds, then auto-hide!)
       const topBar = document.createElement('div');
       if (state.liveSourceMode === 'hud') {
-        topBar.className = 'absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between pointer-events-none';
+        topBar.className = 'live-card-controls opacity-0 pointer-events-none transition-opacity duration-200 absolute top-1.5 left-1.5 right-1.5 flex items-center justify-between z-20';
         topBar.innerHTML = `
           <div class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/70 border border-white/10">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
             <span class="text-[11px] font-bold text-white truncate max-w-[130px] sm:max-w-[200px]">${slot.name}</span>
           </div>
-          <div class="flex items-center gap-1 pointer-events-auto">
+          <div class="flex items-center gap-1">
             <button type="button" data-live-mute="${slot.id}" class="p-1.5 rounded-full bg-black/65 hover:bg-black text-white border border-white/10" title="Âm thanh">
               <i data-lucide="${isAudioOn ? 'volume-2' : 'volume-x'}" class="w-3 h-3 ${isAudioOn ? 'text-cyan-300' : 'text-slate-300'}"></i>
             </button>
@@ -1395,14 +1413,34 @@
           </div>
         `;
       } else {
-        topBar.className = 'absolute top-1.5 right-10 pointer-events-auto';
+        topBar.className = 'live-card-controls opacity-0 pointer-events-none transition-opacity duration-200 absolute top-1.5 right-10 z-20';
         topBar.innerHTML = `
-          <button type="button" data-live-fs="${slot.id}" class="p-1.5 rounded-full bg-black/60 hover:bg-black/90 text-white border border-white/15 shadow" title="Toàn màn hình">
-            <i data-lucide="maximize-2" class="w-3 h-3"></i>
+          <button type="button" data-live-fs="${slot.id}" class="p-1.5 rounded-full bg-black/65 hover:bg-black/90 text-white border border-white/15 shadow" title="Toàn màn hình">
+            <i data-lucide="maximize-2" class="w-3.5 h-3.5"></i>
           </button>
         `;
       }
       wrap.appendChild(topBar);
+
+      if (!state.swapMode) {
+        let hideTimer = null;
+        const tapCatcher = document.createElement('div');
+        tapCatcher.className = 'absolute inset-0 z-10';
+        const showCardControls = () => {
+          topBar.classList.remove('opacity-0', 'pointer-events-none');
+          topBar.classList.add('opacity-100', 'pointer-events-auto');
+          tapCatcher.classList.add('hidden');
+          if (hideTimer) clearTimeout(hideTimer);
+          hideTimer = setTimeout(() => {
+            topBar.classList.add('opacity-0', 'pointer-events-none');
+            topBar.classList.remove('opacity-100', 'pointer-events-auto');
+            tapCatcher.classList.remove('hidden');
+          }, 2000);
+        };
+        tapCatcher.addEventListener('click', showCardControls);
+        topBar.addEventListener('click', showCardControls);
+        wrap.appendChild(tapCatcher);
+      }
 
       // Swap Mode Interactive Overlay
       if (state.swapMode) {
@@ -3284,6 +3322,12 @@
       });
 
       // Live controls
+      document.getElementById('btnLiveAllLargeToggle').addEventListener('click', () => {
+        state.liveAllLarge = !state.liveAllLarge;
+        savePersistedState();
+        renderLiveView();
+      });
+
       document.getElementById('btnLiveSwapToggle').addEventListener('click', () => {
         state.swapMode = !state.swapMode;
         state.firstSwapIndex = null;
@@ -3625,14 +3669,35 @@
         document.getElementById('multiCamModal').classList.add('hidden');
       });
 
-      // Fullscreen modal
+      // Playback player surface: tap to show Fullscreen button for 2s, then auto-hide
+      let pbFsTimer = null;
+      const pbSurface = document.getElementById('pbPlayerSurface');
+      const pbFsBtn = document.getElementById('btnPbFullscreen');
+      function showPbOverlayTemporarily() {
+        if (!pbFsBtn) return;
+        pbFsBtn.classList.remove('opacity-0', 'pointer-events-none');
+        pbFsBtn.classList.add('opacity-100', 'pointer-events-auto');
+        if (pbFsTimer) clearTimeout(pbFsTimer);
+        pbFsTimer = setTimeout(() => {
+          pbFsBtn.classList.add('opacity-0', 'pointer-events-none');
+          pbFsBtn.classList.remove('opacity-100', 'pointer-events-auto');
+        }, 2000);
+      }
+      if (pbSurface) {
+        pbSurface.addEventListener('click', showPbOverlayTemporarily);
+      }
+
+      // Fullscreen modal (tap anywhere to reveal Close/Zoom controls for 2s, then auto-hide)
       document.getElementById('btnPbFullscreen').addEventListener('click', () => openFullscreen('playback', null));
       document.getElementById('btnCloseFullscreen').addEventListener('click', closeFullscreen);
       document.getElementById('fsZoomSlider').addEventListener('input', (e) => {
         state.fullscreen.zoom = Number(e.target.value);
         document.getElementById('fsZoomLabel').textContent = state.fullscreen.zoom + '×';
         document.getElementById('fsStage').style.transform = `scale(${state.fullscreen.zoom})`;
+        revealFullscreenControls();
       });
+      document.getElementById('fsTapCatcher').addEventListener('click', revealFullscreenControls);
+      document.getElementById('fsTopBar').addEventListener('pointerdown', revealFullscreenControls);
 
       // Admin User Modal & System Config
       document.getElementById('btnCreateNewUser').addEventListener('click', () => openUserEditor(null));
@@ -3830,6 +3895,26 @@
       showToast('Đã sao chép JSON phân quyền vào bộ nhớ tạm');
     }
 
+    let fsHideTimer = null;
+    function revealFullscreenControls() {
+      const topBar = document.getElementById('fsTopBar');
+      const catcher = document.getElementById('fsTapCatcher');
+      if (topBar) {
+        topBar.classList.remove('opacity-0', 'pointer-events-none');
+        topBar.classList.add('opacity-100', 'pointer-events-auto');
+      }
+      if (catcher) catcher.classList.add('hidden');
+      if (fsHideTimer) clearTimeout(fsHideTimer);
+      fsHideTimer = setTimeout(() => {
+        if (!state.fullscreen.open) return;
+        if (topBar) {
+          topBar.classList.add('opacity-0', 'pointer-events-none');
+          topBar.classList.remove('opacity-100', 'pointer-events-auto');
+        }
+        if (catcher) catcher.classList.remove('hidden');
+      }, 2000);
+    }
+
     function openFullscreen(type, slotId) {
       state.fullscreen.open = true;
       state.fullscreen.type = type;
@@ -3863,11 +3948,13 @@
       }
 
       document.getElementById('fullscreenModal').classList.remove('hidden');
+      revealFullscreenControls();
       refreshIcons();
     }
 
     function closeFullscreen() {
       state.fullscreen.open = false;
+      if (fsHideTimer) clearTimeout(fsHideTimer);
       document.getElementById('fsIframe').src = 'about:blank';
       document.getElementById('fullscreenModal').classList.add('hidden');
     }
