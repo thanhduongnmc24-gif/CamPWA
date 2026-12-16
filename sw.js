@@ -1,4 +1,4 @@
-const CACHE_SHELL = 'drivecam-shell-v3';
+const CACHE_SHELL = 'drivecam-shell-v4';
 const SHELL_ASSETS = [
   './',
   './index.html',
@@ -35,6 +35,7 @@ self.addEventListener('fetch', (event) => {
   // Never cache live camera streams, API auth endpoints, or Google Drive media APIs in shell cache
   if (
     url.pathname.includes('/api/') ||
+    url.pathname.endsWith('users-config.json') ||
     url.pathname.includes('/panel/') ||
     url.hostname.includes('googleapis.com') ||
     url.hostname.includes('ha-duongnt.io.vn')

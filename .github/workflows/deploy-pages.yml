@@ -34,6 +34,7 @@ jobs:
             cp -r web/. _site_out/
           else
             cp -r index.html manifest.webmanifest sw.js icons _site_out/
+            [ -f users-config.json ] && cp users-config.json _site_out/ || true
             touch _site_out/.nojekyll
           fi
 

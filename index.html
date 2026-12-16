@@ -60,17 +60,28 @@
       border: 2.5px solid #facc15 !important;
       box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.25);
     }
+    :root {
+      --user-top-offset: 68px;
+    }
     .safe-pt {
-      padding-top: 0.75rem;
-      padding-top: max(0.75rem, calc(env(safe-area-inset-top, 0px) + 0.5rem));
+      padding-top: var(--user-top-offset, 68px);
+    }
+    @media (min-width: 768px) {
+      .safe-pt {
+        padding-top: 0.85rem;
+      }
     }
     @media all and (display-mode: standalone) {
       .safe-pt {
-        padding-top: max(3.35rem, calc(env(safe-area-inset-top, 3.1rem) + 0.45rem));
+        padding-top: max(var(--user-top-offset, 68px), calc(env(safe-area-inset-top, 59px) + 14px));
       }
     }
     html.ios-standalone .safe-pt {
-      padding-top: max(3.35rem, calc(env(safe-area-inset-top, 3.1rem) + 0.45rem));
+      padding-top: max(var(--user-top-offset, 68px), calc(env(safe-area-inset-top, 59px) + 14px));
+    }
+    .login-safe-wrap {
+      padding-top: max(4.25rem, calc(env(safe-area-inset-top, 48px) + 1rem));
+      padding-bottom: max(2rem, env(safe-area-inset-bottom, 20px));
     }
     .safe-pb { padding-bottom: calc(4.5rem + var(--safe-bottom)); }
     .nav-safe-pb { padding-bottom: max(0.45rem, var(--safe-bottom)); }
@@ -84,7 +95,7 @@
 <body class="nec-bg selection:bg-cyan-500/30">
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toastContainer" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2">
+  <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 -translate-y-2">
     <div id="toastBox" class="px-4 py-2.5 rounded-full bg-slate-950/90 border border-cyan-400/40 text-xs sm:text-sm font-semibold text-white shadow-2xl flex items-center gap-2">
       <span id="toastDot" class="w-2 h-2 rounded-full bg-cyan-400"></span>
       <span id="toastText">Thông báo</span>
@@ -92,7 +103,7 @@
   </div>
 
   <!-- ================= LOGIN SCREEN ================= -->
-  <main id="loginScreen" class="min-h-dvh flex flex-col items-center justify-center p-4">
+  <main id="loginScreen" class="min-h-dvh flex flex-col items-center justify-center px-4 login-safe-wrap">
     <div class="w-full max-w-md glass-card rounded-3xl p-6 sm:p-8 shadow-2xl">
       <div class="flex flex-col items-center text-center mb-6">
         <div class="relative mb-3">
@@ -410,7 +421,13 @@
             <div id="profilePermSummary" class="text-xs text-slate-300">Quyền: Xem trực tiếp • Xem lại • Đa cam • Tải MP4</div>
             <div id="profileAllowedCamBadges" class="flex flex-wrap gap-1 pt-1"></div>
           </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <div class="flex flex-col sm:items-end gap-2 shrink-0">
+            <div class="flex items-center gap-2 bg-slate-900/80 border border-slate-700/80 px-3 py-1.5 rounded-xl">
+              <span class="text-[11px] font-semibold text-slate-300">Né tai thỏ:</span>
+              <input id="notchOffsetSlider" type="range" min="16" max="96" step="2" value="68" class="w-24 h-1.5" />
+              <span id="notchOffsetLabel" class="text-[11px] font-mono-num font-bold text-cyan-300 w-9 text-right">68px</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
             <button type="button" id="btnOpenInstallGuideAdmin" class="px-3 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 text-xs font-bold flex items-center gap-1.5">
               <i data-lucide="smartphone" class="w-4 h-4"></i>
               <span>Cài PWA ra màn hình</span>
@@ -419,6 +436,7 @@
               <i data-lucide="key-round" class="w-3.5 h-3.5"></i>
               <span>Đổi mật khẩu</span>
             </button>
+            </div>
           </div>
         </div>
 
@@ -453,44 +471,68 @@
             </div>
           </div>
 
-          <!-- ADMIN ONLY: BACKEND GATEWAY & GOOGLE DRIVE / HA CONNECTION -->
+          <!-- ADMIN ONLY: GOOGLE DRIVE OAUTH2 + NEC + OPTIONAL GATEWAY -->
           <div class="glass-card rounded-2xl p-4 space-y-4">
             <div>
               <h2 class="text-sm sm:text-base font-extrabold text-white flex items-center gap-2">
                 <i data-lucide="cloud-cog" class="w-4 h-4 text-emerald-400"></i>
-                <span>Kết nối Nguồn Camera & Backend Bảo mật (GitHub Pages)</span>
+                <span>Kết nối Google Drive (OAuth 2.0) & Bảng Camera NEC</span>
               </h2>
-              <p class="text-xs text-slate-400 mt-0.5">Khi chạy trên GitHub Pages, nối vào Cloudflare Worker hoặc Docker HA để giấu kín 100% Token Google Drive & Home Assistant</p>
+              <p class="text-xs text-slate-400 mt-0.5">Hỗ trợ đăng nhập Google OAuth 2.0 giống bản iOS gốc và xuất file đồng bộ tài khoản trực tiếp lên GitHub Pages</p>
+            </div>
+
+            <!-- Google OAuth 2.0 Card -->
+            <div class="p-3.5 rounded-2xl bg-slate-900/85 border border-cyan-500/30 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-extrabold text-cyan-300">Xác thực Google Drive bằng OAuth 2.0</span>
+                <span id="oauthStatusBadge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-800 text-slate-300">Chưa đăng nhập OAuth</span>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div class="space-y-1">
+                  <label for="cfgOauthClientId" class="block text-[11px] font-semibold text-slate-300">Google OAuth Client ID (.apps.googleusercontent.com)</label>
+                  <input id="cfgOauthClientId" type="text" value="1000462455850-e6evsovtcoq909e4mnl66dopj2jpcnhu.apps.googleusercontent.com" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs font-mono-num text-white focus:border-cyan-400 focus:outline-none" />
+                </div>
+
+                <div class="space-y-1">
+                  <label for="cfgDriveFolder" class="block text-[11px] font-semibold text-slate-300">Link hoặc Folder ID thư mục Camera-NEC trên Drive</label>
+                  <input id="cfgDriveFolder" type="text" placeholder="Dán link thư mục Camera-NEC..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+                </div>
+              </div>
+
+              <div class="text-[11px] text-slate-400 leading-relaxed bg-black/30 p-2.5 rounded-xl border border-slate-800">
+                Lưu ý: Mã <code class="text-cyan-300">1000462455850-e6ev...</code> cũ trên iPhone là loại <b>iOS</b> nên Google sẽ chặn khi mở trên Web. Bạn vào <b>Google Cloud Console → Credentials</b> (cùng dự án này), bấm tạo thêm 1 <b>OAuth client ID</b> loại <b>Web application</b>, thêm đường dẫn <code id="lblCurrentRedirectUri" class="text-emerald-300">https://thanhduongnmc24-gif.github.io/CamPWA/</code> vào mục <b>Authorized redirect URIs</b>, rồi dán Client ID Web mới vào ô trên và bấm nút Đăng nhập bên dưới.
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btnSignInGoogleOAuth" class="px-4 py-2 rounded-xl bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
+                  <i data-lucide="key-round" class="w-4 h-4"></i>
+                  <span>Đăng nhập Google Drive (OAuth 2.0)</span>
+                </button>
+                <button type="button" id="btnCopyRedirectUri" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold">
+                  Copy link Redirect URI
+                </button>
+              </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
               <div class="space-y-1.5">
-                <label for="cfgGatewayUrl" class="block text-xs font-semibold text-cyan-300">1. Địa chỉ Backend API Gateway (Khuyên dùng)</label>
-                <input id="cfgGatewayUrl" type="url" placeholder="https://drivecam-api.ten-ban.workers.dev" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
-              </div>
-
-              <div class="space-y-1.5">
-                <label for="cfgNecBaseUrl" class="block text-xs font-semibold text-slate-300">2. Địa chỉ Bảng Camera NEC (Live 4G)</label>
+                <label for="cfgNecBaseUrl" class="block text-xs font-semibold text-slate-300">Địa chỉ Bảng Camera NEC (Xem Trực Tiếp 4G)</label>
                 <input id="cfgNecBaseUrl" type="url" value="https://camera.ha-duongnt.io.vn" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
               </div>
 
               <div class="space-y-1.5">
-                <label for="cfgDriveFolder" class="block text-xs font-semibold text-slate-300">3. Link hoặc Folder ID thư mục Camera-NEC (Drive)</label>
-                <input id="cfgDriveFolder" type="text" placeholder="Dán link Google Drive folder Camera-NEC..." class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+                <label for="cfgDriveApiKey" class="block text-xs font-semibold text-slate-300">Hoặc dùng Google API Key / Token thủ công (Tùy chọn)</label>
+                <input id="cfgDriveApiKey" type="password" placeholder="Để trống nếu đã đăng nhập OAuth 2.0 ở trên" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
               </div>
 
               <div class="space-y-1.5">
-                <label for="cfgDriveApiKey" class="block text-xs font-semibold text-slate-300">4. Google Drive API Key / Bearer Token (Chế độ trực tiếp)</label>
-                <input id="cfgDriveApiKey" type="password" placeholder="AIzaSy... hoặc để trống nếu dùng Gateway" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
-              </div>
-
-              <div class="space-y-1.5">
-                <label for="cfgHaBaseUrl" class="block text-xs font-semibold text-slate-300">5. Địa chỉ Home Assistant</label>
+                <label for="cfgHaBaseUrl" class="block text-xs font-semibold text-slate-300">Địa chỉ Home Assistant</label>
                 <input id="cfgHaBaseUrl" type="url" value="https://ha-duongnt.io.vn" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none" />
               </div>
 
               <div class="space-y-1.5">
-                <label for="cfgRetentionDays" class="block text-xs font-semibold text-slate-300">6. Tự động dọn video cũ trên Google Drive</label>
+                <label for="cfgRetentionDays" class="block text-xs font-semibold text-slate-300">Tự động dọn video cũ trên Google Drive</label>
                 <select id="cfgRetentionDays" class="w-full px-3 py-2 rounded-xl bg-slate-900/90 border border-slate-700 text-xs text-white focus:border-cyan-400 focus:outline-none">
                   <option value="0">Không xóa (giữ mãi)</option>
                   <option value="3">Xóa sau 3 ngày</option>
@@ -501,17 +543,25 @@
                   <option value="90">Xóa sau 90 ngày</option>
                 </select>
               </div>
+
+              <div class="space-y-1.5 md:col-span-2">
+                <label for="cfgGatewayUrl" class="block text-xs font-semibold text-slate-400">Backend API Gateway (TÙY CHỌN — CỨ ĐỂ TRỐNG nếu bạn chỉ dùng GitHub Pages)</label>
+                <input id="cfgGatewayUrl" type="url" placeholder="Để trống! Chỉ nhập khi bạn tự cài thêm Cloudflare Worker hoặc Docker riêng" class="w-full px-3 py-2 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-white focus:border-cyan-400 focus:outline-none" />
+              </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
               <div class="flex flex-wrap items-center gap-2">
-                <button type="button" id="btnSaveSystemConfig" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs flex items-center gap-1.5">
+                <button type="button" id="btnSaveSystemConfig" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
                   <i data-lucide="save" class="w-4 h-4"></i>
-                  <span>Lưu cấu hình kết nối</span>
+                  <span>Lưu cấu hình</span>
                 </button>
-                <button type="button" id="btnSyncUsersToGateway" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-xs flex items-center gap-1.5">
-                  <i data-lucide="upload-cloud" class="w-4 h-4"></i>
-                  <span>Đồng bộ phân quyền lên Gateway</span>
+                <button type="button" id="btnDownloadUsersConfigJson" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-200 font-bold text-xs flex items-center gap-1.5">
+                  <i data-lucide="file-down" class="w-4 h-4"></i>
+                  <span>Tải file users-config.json (Đồng bộ lên GitHub)</span>
+                </button>
+                <button type="button" id="btnSyncUsersToGateway" class="hidden px-3.5 py-2 rounded-xl bg-slate-800 text-slate-300 font-semibold text-xs">
+                  <span>Đồng bộ Gateway</span>
                 </button>
               </div>
               <button type="button" id="btnClearClipCache" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-400/30 text-rose-300 text-xs font-semibold flex items-center gap-1.5">
@@ -647,7 +697,7 @@
 
   <!-- ================= FULLSCREEN ZOOM MODAL (LIVE & PLAYBACK) ================= -->
   <div id="fullscreenModal" class="hidden fixed inset-0 z-50 bg-black flex flex-col justify-between">
-    <div class="flex items-center justify-between p-4 bg-gradient-to-b from-black/80 to-transparent z-10">
+    <div class="flex items-center justify-between px-4 pb-3 safe-pt bg-gradient-to-b from-black/85 to-transparent z-10">
       <div>
         <div id="fsTitle" class="text-sm font-bold text-white">Cam Imou</div>
         <div id="fsSubtitle" class="text-xs font-mono-num text-cyan-300">LIVE</div>
@@ -711,7 +761,7 @@
       { id: 'dahua_he', name: 'Dahua Hè', sceneHue: 262 }
     ];
 
-    const STORAGE_KEY = 'drivecam_pwa_state_v3';
+    const STORAGE_KEY = 'drivecam_pwa_state_v4';
 
     // Simple synchronous + WebCrypto SHA-256 helper so default accounts work synchronously on load
     function simpleHash(str) {
@@ -837,9 +887,14 @@
         gatewayUrl: '',
         necBaseUrl: 'https://camera.ha-duongnt.io.vn',
         haBaseUrl: 'https://ha-duongnt.io.vn',
+        oauthClientId: '1000462455850-e6evsovtcoq909e4mnl66dopj2jpcnhu.apps.googleusercontent.com',
+        oauthAccessToken: '',
+        oauthTokenExpiry: 0,
         driveRootFolder: '',
         driveApiKey: '',
-        retentionDays: 14
+        retentionDays: 14,
+        topOffsetPx: 68,
+        configVersion: 1
       },
 
       playback: {
@@ -1344,10 +1399,19 @@
       return trimmed;
     }
 
+    function getActiveDriveAuth() {
+      const oauthTok = (state.config.oauthAccessToken || '').trim();
+      const validOauth = oauthTok && (!state.config.oauthTokenExpiry || Date.now() < state.config.oauthTokenExpiry);
+      if (validOauth) return { mode: 'bearer', value: oauthTok };
+      const manual = (state.config.driveApiKey || '').trim();
+      if (!manual) return null;
+      if (manual.startsWith('AIza')) return { mode: 'key', value: manual };
+      return { mode: 'bearer', value: manual };
+    }
+
     async function queryGoogleDriveFiles(q) {
-      const cred = (state.config.driveApiKey || '').trim();
-      if (!cred) throw new Error('Missing Drive credential');
-      const isApiKey = cred.startsWith('AIza');
+      const auth = getActiveDriveAuth();
+      if (!auth) throw new Error('Missing Drive credential');
       const url = new URL('https://www.googleapis.com/drive/v3/files');
       url.searchParams.set('q', q);
       url.searchParams.set('fields', 'files(id,name,mimeType,size)');
@@ -1355,12 +1419,48 @@
       url.searchParams.set('supportsAllDrives', 'true');
       url.searchParams.set('includeItemsFromAllDrives', 'true');
       const headers = {};
-      if (isApiKey) url.searchParams.set('key', cred);
-      else headers['Authorization'] = 'Bearer ' + cred;
+      if (auth.mode === 'key') url.searchParams.set('key', auth.value);
+      else headers['Authorization'] = 'Bearer ' + auth.value;
       const resp = await fetch(url.toString(), { headers });
       if (!resp.ok) throw new Error('Drive HTTP ' + resp.status);
       const data = await resp.json();
       return data.files || [];
+    }
+
+    const oauthBlobCache = new Map();
+    async function fetchOAuthClipBlobUrl(fileId) {
+      if (oauthBlobCache.has(fileId)) return oauthBlobCache.get(fileId);
+      const auth = getActiveDriveAuth();
+      if (!auth || auth.mode !== 'bearer') return '';
+      const mediaEndpoint = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '?alt=media&supportsAllDrives=true';
+      let blob = null;
+      try {
+        if ('caches' in window) {
+          const cache = await caches.open('drivecam-clip-cache-v1');
+          const cachedResp = await cache.match(mediaEndpoint);
+          if (cachedResp) blob = await cachedResp.blob();
+          else {
+            const netResp = await fetch(mediaEndpoint, { headers: { 'Authorization': 'Bearer ' + auth.value } });
+            if (netResp.ok) {
+              await cache.put(mediaEndpoint, netResp.clone());
+              blob = await netResp.blob();
+            }
+          }
+        }
+      } catch (e) {}
+      if (!blob) {
+        const netResp = await fetch(mediaEndpoint, { headers: { 'Authorization': 'Bearer ' + auth.value } });
+        if (!netResp.ok) throw new Error('Media HTTP ' + netResp.status);
+        blob = await netResp.blob();
+      }
+      const bUrl = URL.createObjectURL(blob);
+      if (oauthBlobCache.size > 16) {
+        const oldestKey = oauthBlobCache.keys().next().value;
+        URL.revokeObjectURL(oauthBlobCache.get(oldestKey));
+        oauthBlobCache.delete(oldestKey);
+      }
+      oauthBlobCache.set(fileId, bUrl);
+      return bUrl;
     }
 
     function parseHourClipsFromDriveItems(items, camId, dayStr, hour) {
@@ -1372,17 +1472,16 @@
         return { item, min, sec };
       }).sort((a, b) => (a.min - b.min) || (a.sec - b.sec));
 
-      const cred = (state.config.driveApiKey || '').trim();
-      const isApiKey = cred.startsWith('AIza');
+      const auth = getActiveDriveAuth();
       return entries.map((e, idx) => {
         let dur = 180;
         if (idx + 1 < entries.length) {
           const gap = (entries[idx + 1].min * 60 + entries[idx + 1].sec) - (e.min * 60 + e.sec);
           if (gap >= 15 && gap <= 360) dur = gap;
         }
-        const mediaUrl = isApiKey
-          ? ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(e.item.id) + '?alt=media&supportsAllDrives=true&key=' + encodeURIComponent(cred))
-          : '';
+        const mediaUrl = (auth && auth.mode === 'key')
+          ? ('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(e.item.id) + '?alt=media&supportsAllDrives=true&key=' + encodeURIComponent(auth.value))
+          : (auth && auth.mode === 'bearer' ? ('oauth-drive://' + e.item.id) : '');
         return {
           id: e.item.id,
           fileName: e.item.name,
@@ -1435,8 +1534,8 @@
 
       // 2. Direct Google Drive API v3 Mode (GitHub Pages Standalone with API Key)
       const rootFolderId = extractDriveFolderId(state.config.driveRootFolder);
-      const driveCred = (state.config.driveApiKey || '').trim();
-      if (rootFolderId && driveCred) {
+      const activeAuth = getActiveDriveAuth();
+      if (rootFolderId && activeAuth) {
         try {
           document.getElementById('pbSpinner').classList.remove('hidden');
           const camFolders = await queryGoogleDriveFiles("'" + rootFolderId + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
@@ -1639,13 +1738,38 @@
       refreshIcons();
     }
 
-    function syncRealVideoIfConfigured(clip) {
+    async function syncRealVideoIfConfigured(clip) {
       const gw = (state.config.gatewayUrl || '').trim().replace(/\/+$/, '');
       const vidA = document.getElementById('pbRealVideoA');
       const simCvs = document.getElementById('pbSimCanvas');
       if (clip && clip.streamUrl) {
         simCvs.classList.add('hidden');
         vidA.classList.remove('hidden');
+        if (clip.streamUrl.startsWith('oauth-drive://')) {
+          const fid = clip.streamUrl.slice('oauth-drive://'.length);
+          if (vidA.getAttribute('data-loaded-url') === clip.streamUrl) return;
+          vidA.setAttribute('data-loaded-url', clip.streamUrl);
+          try {
+            document.getElementById('pbSpinner').classList.remove('hidden');
+            const blobUrl = await fetchOAuthClipBlobUrl(fid);
+            document.getElementById('pbSpinner').classList.add('hidden');
+            if (blobUrl && vidA.getAttribute('data-loaded-url') === clip.streamUrl) {
+              vidA.src = blobUrl;
+              vidA.playbackRate = state.playback.playbackRate;
+              vidA.muted = state.playback.isMuted;
+              if (state.playback.isPlaying) vidA.play().catch(() => {});
+              // Preload next clip silently (0ms gapless like DriveClipCache.swift!)
+              const nextClip = state.playback.clips[state.playback.currentClipIndex + 1];
+              if (nextClip && nextClip.streamUrl && nextClip.streamUrl.startsWith('oauth-drive://')) {
+                fetchOAuthClipBlobUrl(nextClip.streamUrl.slice('oauth-drive://'.length)).catch(() => {});
+              }
+            }
+          } catch (err) {
+            document.getElementById('pbSpinner').classList.add('hidden');
+            showToast('Token Google OAuth hết hạn — hãy đăng nhập lại Google Drive', 'warn');
+          }
+          return;
+        }
         const fullUrl = clip.streamUrl.startsWith('http') ? clip.streamUrl : (gw + clip.streamUrl);
         if (vidA.getAttribute('data-loaded-url') !== fullUrl) {
           vidA.setAttribute('data-loaded-url', fullUrl);
@@ -1871,6 +1995,10 @@
         `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-cyan-500/15 text-cyan-200 border border-cyan-400/30">${s.name}</span>`
       ).join('') || '<span class="text-xs text-slate-400">Không có camera trực tiếp</span>';
 
+      const curOffsetAll = Number(state.config.topOffsetPx || 68);
+      document.getElementById('notchOffsetSlider').value = String(curOffsetAll);
+      document.getElementById('notchOffsetLabel').textContent = curOffsetAll + 'px';
+
       const adminWrap = document.getElementById('adminOnlyWrapper');
       if (u.role !== 'admin') {
         adminWrap.classList.add('hidden');
@@ -1878,13 +2006,26 @@
       }
       adminWrap.classList.remove('hidden');
 
+      const curOffset = Number(state.config.topOffsetPx || 68);
+      document.getElementById('notchOffsetSlider').value = String(curOffset);
+      document.getElementById('notchOffsetLabel').textContent = curOffset + 'px';
+
       document.getElementById('chkShowDemoAccountsLogin').checked = state.showDemoQuickLogin;
       document.getElementById('cfgGatewayUrl').value = state.config.gatewayUrl || '';
       document.getElementById('cfgNecBaseUrl').value = state.config.necBaseUrl || '';
       document.getElementById('cfgHaBaseUrl').value = state.config.haBaseUrl || '';
+      document.getElementById('cfgOauthClientId').value = state.config.oauthClientId || '1000462455850-e6evsovtcoq909e4mnl66dopj2jpcnhu.apps.googleusercontent.com';
       document.getElementById('cfgDriveFolder').value = state.config.driveRootFolder || '';
       document.getElementById('cfgDriveApiKey').value = state.config.driveApiKey || '';
       document.getElementById('cfgRetentionDays').value = String(state.config.retentionDays || 0);
+
+      const cleanRedirect = (location.protocol.startsWith('http') ? (location.origin + location.pathname) : 'https://thanhduongnmc24-gif.github.io/CamPWA/');
+      document.getElementById('lblCurrentRedirectUri').textContent = cleanRedirect;
+
+      const hasValidOauth = state.config.oauthAccessToken && (!state.config.oauthTokenExpiry || Date.now() < state.config.oauthTokenExpiry);
+      const oauthBadge = document.getElementById('oauthStatusBadge');
+      oauthBadge.textContent = hasValidOauth ? 'Đã kết nối OAuth 2.0' : 'Chưa đăng nhập OAuth';
+      oauthBadge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold ' + (hasValidOauth ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-400/40' : 'bg-slate-800 text-slate-300');
 
       // Render User RBAC Cards
       const listEl = document.getElementById('adminUsersList');
@@ -2731,10 +2872,75 @@
         }
       });
 
+      document.getElementById('notchOffsetSlider').addEventListener('input', (e) => {
+        const px = Number(e.target.value || 68);
+        state.config.topOffsetPx = px;
+        document.documentElement.style.setProperty('--user-top-offset', px + 'px');
+        document.getElementById('notchOffsetLabel').textContent = px + 'px';
+        savePersistedState();
+      });
+
+      document.getElementById('btnSignInGoogleOAuth').addEventListener('click', () => {
+        const cid = document.getElementById('cfgOauthClientId').value.trim();
+        state.config.oauthClientId = cid;
+        state.config.driveRootFolder = document.getElementById('cfgDriveFolder').value.trim();
+        savePersistedState();
+        if (!cid) {
+          showToast('Vui lòng nhập Google OAuth Client ID', 'warn');
+          return;
+        }
+        if (!location.protocol.startsWith('http')) {
+          showToast('Hãy bấm Đăng nhập Google OAuth trên link GitHub Pages thực tế của bạn', 'warn');
+          return;
+        }
+        const redirectUri = location.origin + location.pathname;
+        const authUrl = new URL('https://accounts.google.com/o/oauth2/v2/auth');
+        authUrl.searchParams.set('client_id', cid);
+        authUrl.searchParams.set('redirect_uri', redirectUri);
+        authUrl.searchParams.set('response_type', 'token');
+        authUrl.searchParams.set('scope', 'https://www.googleapis.com/auth/drive.readonly');
+        authUrl.searchParams.set('include_granted_scopes', 'true');
+        authUrl.searchParams.set('prompt', 'consent');
+        window.location.href = authUrl.toString();
+      });
+
+      document.getElementById('btnCopyRedirectUri').addEventListener('click', () => {
+        const uri = document.getElementById('lblCurrentRedirectUri').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(uri).then(() => showToast('Đã copy Redirect URI: ' + uri)).catch(() => fallbackCopyText(uri));
+        } else {
+          fallbackCopyText(uri);
+        }
+      });
+
+      document.getElementById('btnDownloadUsersConfigJson').addEventListener('click', () => {
+        state.config.configVersion = Date.now();
+        savePersistedState();
+        const sharedPayload = {
+          version: state.config.configVersion,
+          showDemoQuickLogin: state.showDemoQuickLogin,
+          publicConfig: {
+            necBaseUrl: state.config.necBaseUrl,
+            haBaseUrl: state.config.haBaseUrl,
+            oauthClientId: state.config.oauthClientId,
+            driveRootFolder: state.config.driveRootFolder,
+            gatewayUrl: state.config.gatewayUrl
+          },
+          users: state.users
+        };
+        const blob = new Blob([JSON.stringify(sharedPayload, null, 2)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'users-config.json';
+        a.click();
+        showToast('Đã tải users-config.json — tải đè file này vào thư mục web/ trên GitHub để mọi máy nhận tài khoản mới!');
+      });
+
       document.getElementById('btnSaveSystemConfig').addEventListener('click', () => {
         state.config.gatewayUrl = document.getElementById('cfgGatewayUrl').value.trim();
         state.config.necBaseUrl = document.getElementById('cfgNecBaseUrl').value.trim() || 'https://camera.ha-duongnt.io.vn';
         state.config.haBaseUrl = document.getElementById('cfgHaBaseUrl').value.trim() || 'https://ha-duongnt.io.vn';
+        state.config.oauthClientId = document.getElementById('cfgOauthClientId').value.trim();
         state.config.driveRootFolder = document.getElementById('cfgDriveFolder').value.trim();
         state.config.driveApiKey = document.getElementById('cfgDriveApiKey').value.trim();
         state.config.retentionDays = Number(document.getElementById('cfgRetentionDays').value || 0);
@@ -2857,8 +3063,50 @@
         }
       });
       loadPersistedState();
+      if (state.config.topOffsetPx) {
+        document.documentElement.style.setProperty('--user-top-offset', state.config.topOffsetPx + 'px');
+      }
+      // Capture Google OAuth 2.0 Redirect Token (#access_token=...)
+      if (window.location.hash && window.location.hash.includes('access_token=')) {
+        const hp = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const tok = hp.get('access_token');
+        const expSec = Number(hp.get('expires_in') || '3500');
+        if (tok) {
+          state.config.oauthAccessToken = tok;
+          state.config.oauthTokenExpiry = Date.now() + Math.max(60, expSec - 90) * 1000;
+          savePersistedState();
+          try {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+          } catch (e) {}
+          setTimeout(() => showToast('Đăng nhập Google Drive OAuth 2.0 thành công!'), 300);
+        }
+      }
       bindAllEvents();
       renderAuthVisibility();
+      // Auto-sync shared accounts from ./users-config.json when hosted on GitHub Pages (skip inside sandboxed Canvas iframe)
+      if (location.protocol.startsWith('http') && location.hostname.endsWith('github.io')) {
+        fetch('./users-config.json?t=' + Date.now())
+          .then(r => r.ok ? r.json() : null)
+          .then(remote => {
+            if (remote && Array.isArray(remote.users) && remote.users.length > 0) {
+              const remoteVer = Number(remote.version || 0);
+              if (remoteVer > Number(state.config.configVersion || 0)) {
+                state.users = remote.users;
+                state.config.configVersion = remoteVer;
+                if (typeof remote.showDemoQuickLogin === 'boolean') state.showDemoQuickLogin = remote.showDemoQuickLogin;
+                if (remote.publicConfig) {
+                  state.config = Object.assign({}, state.config, remote.publicConfig);
+                }
+                if (state.currentUser) {
+                  state.currentUser = state.users.find(u => u.username === state.currentUser.username) || null;
+                }
+                savePersistedState();
+                renderAuthVisibility();
+              }
+            }
+          })
+          .catch(() => {});
+      }
       requestAnimationFrame(animationLoop);
     });
     if ('serviceWorker' in navigator) {

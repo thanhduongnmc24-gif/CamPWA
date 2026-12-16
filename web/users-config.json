@@ -1,0 +1,12 @@
+{
+  "version": 0,
+  "showDemoQuickLogin": true,
+  "publicConfig": {
+    "necBaseUrl": "https://camera.ha-duongnt.io.vn",
+    "haBaseUrl": "https://ha-duongnt.io.vn",
+    "oauthClientId": "1000462455850-e6evsovtcoq909e4mnl66dopj2jpcnhu.apps.googleusercontent.com",
+    "driveRootFolder": "",
+    "gatewayUrl": ""
+  },
+  "users": []
+}
