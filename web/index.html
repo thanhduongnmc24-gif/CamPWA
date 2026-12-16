@@ -1234,7 +1234,22 @@
       });
 
       if (tabName === 'live') renderLiveView();
-      if (tabName === 'playback') renderPlaybackView();
+      if (tabName === 'playback') {
+        const hasRealSource = Boolean(
+          ((state.config.gatewayUrl || '').trim() && state.jwtToken) ||
+          (extractDriveFolderId(state.config.driveRootFolder) && getActiveDriveAuth())
+        );
+        const curClip = getCurrentPlaybackClip();
+        const isCurrentlySimulated = !curClip || !curClip.streamUrl;
+        if (hasRealSource && isCurrentlySimulated) {
+          renderPlaybackView();
+          loadClipsForCurrentSelection().then(() => {
+            if (state.activeTab === 'playback') renderPlaybackView();
+          });
+        } else {
+          renderPlaybackView();
+        }
+      }
       if (tabName === 'admin') renderAdminView();
       refreshIcons();
     }
@@ -1418,7 +1433,9 @@
         state.playback.selectedDayName = state.playback.days[0].name;
         state.playback.selectedMonth = state.playback.days[0].ym;
       }
-      loadClipsForCurrentSelection();
+      loadClipsForCurrentSelection().then(() => {
+        if (state.activeTab === 'playback') renderPlaybackView();
+      });
     }
 
     function extractDriveFolderId(input) {
@@ -1801,15 +1818,30 @@
         }
       }
 
-      // 2. Direct Google Drive API v3 Mode (GitHub Pages Standalone with API Key)
+      // 2. Direct Google Drive API v3 Mode (GitHub Pages Standalone with API Key or OAuth)
       const rootFolderId = extractDriveFolderId(state.config.driveRootFolder);
       const activeAuth = getActiveDriveAuth();
       if (rootFolderId && activeAuth) {
+        const normKey = (s) => String(s || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
         try {
           document.getElementById('pbSpinner').classList.remove('hidden');
-          const camFolders = await queryGoogleDriveFiles("'" + rootFolderId + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
-          const matchedCam = camFolders.find(f => f.name.toLowerCase() === camId.toLowerCase());
-          if (matchedCam) {
+          let camFolders = await queryGoogleDriveFiles("'" + rootFolderId + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
+          let matchedCam = camFolders.find(f => normKey(f.name) === normKey(camId));
+
+          // If user pasted a parent folder containing "Camera-NEC", step into it automatically
+          if (!matchedCam) {
+            const nestedRoot = camFolders.find(f => normKey(f.name) === 'camera_nec' || normKey(f.name) === 'cameranecc' || normKey(f.name) === 'cameras');
+            if (nestedRoot) {
+              camFolders = await queryGoogleDriveFiles("'" + nestedRoot.id + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
+              matchedCam = camFolders.find(f => normKey(f.name) === normKey(camId));
+            }
+          }
+
+          if (!matchedCam) {
+            document.getElementById('pbSpinner').classList.add('hidden');
+            const avail = camFolders.map(f => f.name).slice(0, 6).join(', ');
+            showToast(avail ? ('Không thấy thư mục "' + camId + '" trên Drive (hiện có: ' + avail + ')') : ('Thư mục Drive không có thư mục con "' + camId + '"'), 'warn');
+          } else {
             const dayFolders = await queryGoogleDriveFiles("'" + matchedCam.id + "' in parents and trashed = false and mimeType = 'application/vnd.google-apps.folder'");
             if (dayFolders.length > 0) {
               dayFolders.sort((a, b) => b.name.localeCompare(a.name));
@@ -1856,17 +1888,34 @@
                       state.playback.clips = olderClips.concat(latestClips).sort((a, b) => a.dayStartMinute - b.dayStartMinute);
                       const newIdx = activeId ? state.playback.clips.findIndex(c => c.id === activeId) : (state.playback.clips.length - 1);
                       if (newIdx !== -1) state.playback.currentClipIndex = newIdx;
+                      if (state.activeTab === 'playback') renderSinglePlaybackControls();
                       drawTimeline24h(false);
                     }
                   })();
                 }
                 return;
+              } else {
+                // Fallback: videos stored directly inside day folder without hour subfolders
+                const directFiles = await queryGoogleDriveFiles("'" + targetDay.id + "' in parents and trashed = false and (mimeType contains 'video/' or name contains '.mp4' or name contains '.MP4')");
+                if (directFiles.length > 0) {
+                  const directClips = parseHourClipsFromDriveItems(directFiles, camId, targetDay.name, 0);
+                  document.getElementById('pbSpinner').classList.add('hidden');
+                  state.playback.clips = directClips;
+                  state.playback.currentClipIndex = directClips.length - 1;
+                  state.playback.currentOffsetSec = 0;
+                  state.playback.selectedHour = 0;
+                  document.getElementById('pbSourceBadge').textContent = 'Google Drive';
+                  return;
+                }
               }
+            } else {
+              showToast('Thư mục "' + matchedCam.name + '" trên Drive chưa có thư mục ngày nào', 'warn');
             }
           }
           document.getElementById('pbSpinner').classList.add('hidden');
         } catch (e) {
           document.getElementById('pbSpinner').classList.add('hidden');
+          showToast('Lỗi tải Google Drive (' + (e && e.message ? e.message : 'network') + ') — kiểm tra API Key & quyền chia sẻ thư mục', 'err');
         }
       }
 
@@ -1907,7 +1956,9 @@
       const daysInMonth = state.playback.days.filter(d => d.ym === state.playback.selectedMonth);
       if (!daysInMonth.some(d => d.name === state.playback.selectedDayName) && daysInMonth[0]) {
         state.playback.selectedDayName = daysInMonth[0].name;
-        loadClipsForCurrentSelection();
+        loadClipsForCurrentSelection().then(() => {
+          if (state.activeTab === 'playback') renderPlaybackView();
+        });
       }
       const daySel = document.getElementById('pbDaySelect');
       daySel.innerHTML = daysInMonth.map(d =>
@@ -3242,6 +3293,11 @@
             : 'Kết nối Google Drive thành công! (Thư mục hiện chưa có thư mục con nào.)';
           showOAuthDiagnostic(msg, 'ok');
           showToast('Kết nối Google Drive thành công!');
+          // Immediately reload real clips to replace any previous simulated clips
+          state.playback.clips = [];
+          loadClipsForCurrentSelection().then(() => {
+            if (state.activeTab === 'playback') renderPlaybackView();
+          });
         } catch (err) {
           const code = String(err && err.message || err);
           let hint = 'Kiểm tra lại API Key đã bật "Google Drive API" trong Google Cloud Console chưa và thư mục Drive đã bật chia sẻ "Bất kỳ ai có đường liên kết (Người xem)" chưa.';
